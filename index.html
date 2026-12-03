@@ -981,7 +981,7 @@
                 <input
                   type="text"
                   id="t1-name"
-                  value="Suresh Cricketers"
+                  value="Suresh Bhawa Team"
                   oninput="updateTossLabels()"
                   class="w-full bg-slate-800/60 border border-slate-700 text-white text-base p-3 rounded-xl focus:outline-none focus:border-green-500 transition"
                 />
@@ -994,7 +994,7 @@
                 <input
                   type="text"
                   id="t2-name"
-                  value="Raj Super Giants"
+                  value="Raj bhawa Team"
                   oninput="updateTossLabels()"
                   class="w-full bg-slate-800/60 border border-slate-700 text-white text-base p-3 rounded-xl focus:outline-none focus:border-blue-500 transition"
                 />
@@ -1596,13 +1596,35 @@
         click: new Audio("https://assets.mixkit.co/active_storage/sfx/2568/2568-preview.mp3"),
       };
 
+      const DEFAULT_CLUB_PLAYERS = {
+        t1: [
+          { id: "sb_p1", name: "Illayaraja", role: "BAT", isCaptain: false },
+          { id: "sb_p2", name: "Raghu Bank", role: "BAT", isCaptain: false },
+          { id: "sb_p3", name: "Mobile suresh", role: "AR", isCaptain: false },
+          { id: "sb_p4", name: "Dhaya", role: "BAT", isCaptain: false },
+          { id: "sb_p5", name: "Rajan", role: "AR", isCaptain: false },
+          { id: "sb_p6", name: "SriRangan", role: "WK", isCaptain: false },
+          { id: "sb_p7", name: "Silambarasan", role: "AR", isCaptain: false },
+          { id: "sb_p8", name: "Suresh", role: "AR", isCaptain: true },
+          { id: "sb_p9", name: "Sankar", role: "BOWL", isCaptain: false },
+          { id: "sb_p10", name: "Bala", role: "BOWL", isCaptain: false },
+        ],
+        t2: [
+          { id: "rb_p1", name: "Sivakumar sir", role: "BAT", isCaptain: true },
+          { id: "rb_p2", name: "Prasanth", role: "BAT", isCaptain: false },
+          { id: "rb_p3", name: "Gokul", role: "AR", isCaptain: false },
+          { id: "rb_p4", name: "Raghu senior", role: "BAT", isCaptain: false },
+          { id: "rb_p5", name: "Kiruba", role: "AR", isCaptain: false },
+          { id: "rb_p6", name: "Vinoth", role: "WK", isCaptain: false },
+          { id: "rb_p7", name: "Mani", role: "AR", isCaptain: false },
+          { id: "rb_p8", name: "Kishore", role: "BOWL", isCaptain: false },
+          { id: "rb_p9", name: "Ajit", role: "BOWL", isCaptain: false },
+          { id: "rb_p10", name: "Suman", role: "BOWL", isCaptain: false },
+        ],
+      };
+
       function makeDefaultPlayers(prefix) {
-        return Array.from({ length: 12 }, (_, i) => ({
-          id: `${prefix}_p${i + 1}_${Date.now()}_${Math.floor(Math.random() * 1000)}`,
-          name: `Player ${i + 1}`,
-          role: i === 0 ? "BAT" : i === 1 ? "WK" : i < 6 ? "BAT" : i < 9 ? "AR" : "BOWL",
-          isCaptain: i === 0,
-        }));
+        return JSON.parse(JSON.stringify(DEFAULT_CLUB_PLAYERS[prefix] || DEFAULT_CLUB_PLAYERS.t1));
       }
 
       function createInningState(battingTeamKey, bowlingTeamKey) {

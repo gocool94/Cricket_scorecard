@@ -1,0 +1,9 @@
+{
+  "name": "gullypro-club-cricket",
+  "version": "2.0.0",
+  "description": "Free CricHeroes-style Club Cricket Scorecard with local JSON backend",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  }
+}

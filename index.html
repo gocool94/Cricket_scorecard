@@ -12,30 +12,41 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="/js/pro-features.js"></script>
   <style>
-    @import url("https://fonts.googleapis.com/css2?family=Teko:wght@300;400;600;700&family=Roboto:wght@400;500;700;900&display=swap");
+    @import url("https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Teko:wght@400;500;600;700&display=swap");
 
     :root {
-      --neon-green: #39ff14;
-      --neon-blue: #00ffff;
-      --neon-red: #ff003c;
-      --neon-gold: #ffd700;
-      --neon-purple: #bf40bf;
+      --neon-green: #22c55e;
+      --neon-blue: #06b6d4;
+      --neon-red: #f43f5e;
+      --neon-gold: #facc15;
+      --neon-purple: #a855f7;
     }
 
     html,
     body {
-      font-family: "Roboto", sans-serif;
-      background-color: #0f172a;
-      background-image: radial-gradient(circle at 50% 0%,
-          #1a1a2e 0%,
-          #0f172a 100%);
-      color: #fff;
+      font-family: "Plus Jakarta Sans", sans-serif;
+      background-color: #060913;
+      background-image:
+        radial-gradient(ellipse 80% 40% at 50% -10%, rgba(34, 197, 94, 0.16), transparent),
+        radial-gradient(ellipse 60% 35% at 85% 15%, rgba(6, 182, 212, 0.12), transparent),
+        linear-gradient(180deg, #060913 0%, #0b1222 100%);
+      color: #f8fafc;
       touch-action: manipulation;
+      scroll-behavior: smooth;
       min-height: 100dvh;
       max-width: 100vw;
       overflow-x: hidden;
       font-size: 15px;
       -webkit-tap-highlight-color: transparent;
+    }
+
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .smooth-panel {
+      animation: fadeSlideUp 0.28s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     h1,
@@ -203,31 +214,33 @@
       animation: victory-glow 2s infinite ease-in-out;
     }
 
-    /* UI ELEMENTS */
+    /* UI ELEMENTS - SMOOTH BROADCAST DESIGN */
     .glass-dark {
-      background: rgba(30, 41, 59, 0.85);
-      backdrop-filter: blur(12px);
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+      background: rgba(13, 19, 34, 0.88);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.06);
     }
 
     .glass-card {
-      background: rgba(255, 255, 255, 0.05);
-      backdrop-filter: blur(10px);
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.2);
+      background: rgba(255, 255, 255, 0.04);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease;
     }
 
     .btn-neon {
       position: relative;
       overflow: hidden;
-      transition: all 0.1s ease;
-      border-bottom: 4px solid rgba(0, 0, 0, 0.3);
-      transform-style: preserve-3d;
+      transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), filter 0.15s ease;
+      border-bottom: 3px solid rgba(0, 0, 0, 0.35);
     }
 
     .btn-neon:active {
-      transform: translateY(3px) scale(0.98);
+      transform: translateY(2px) scale(0.96);
       border-bottom-width: 1px;
     }
 
@@ -918,7 +931,7 @@
         </div>
 
         <!-- Setup Panel: ICC Rankings -->
-        <div id="setup-panel-rankings" class="hidden space-y-4 pb-6">
+        <div id="setup-panel-rankings" class="hidden space-y-4 pb-6 smooth-panel">
           <div class="glass-dark rounded-2xl p-4 space-y-3 border border-yellow-500/20">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div>
@@ -952,7 +965,7 @@
           </div>
         </div>
 
-        <div id="setup-panel-form" class="space-y-5">
+        <div id="setup-panel-form" class="space-y-5 smooth-panel">
           <!-- Team Names & Overs -->
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
@@ -1156,7 +1169,7 @@
       </div>
 
       <!-- TAB 1: LIVE MATCH -->
-      <div id="main-panel-match" class="flex flex-col flex-1">
+      <div id="main-panel-match" class="flex flex-col flex-1 smooth-panel">
         <!-- Score Panel -->
         <div class="p-3 md:p-4 score-panel">
           <div class="glass-dark rounded-2xl p-4 md:p-5 relative overflow-hidden">
@@ -1529,11 +1542,11 @@
       </div> <!-- END TAB 1: LIVE MATCH -->
 
       <!-- TAB 2: FULL SCORECARD -->
-      <div id="main-panel-scorecard" class="hidden p-3 md:p-4 space-y-5">
+      <div id="main-panel-scorecard" class="hidden p-3 md:p-4 space-y-5 smooth-panel">
       </div>
 
       <!-- TAB 3: DEDICATED ICC RANKINGS / STATS TAB -->
-      <div id="main-panel-playerstats" class="hidden p-3 md:p-4 space-y-4">
+      <div id="main-panel-playerstats" class="hidden p-3 md:p-4 space-y-4 smooth-panel">
         <div class="glass-dark rounded-2xl p-4 space-y-3 border border-yellow-500/20">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
@@ -1746,28 +1759,30 @@
       }
 
       list.forEach((p, idx) => {
-        const initials = getInitials(p.name);
         const role = p.role || "AR";
+        const avatarHtml = renderPlayerAvatarHtml(p.name, p.avatar, "w-9 h-9 text-xs");
         const row = document.createElement("div");
-        row.className = "flex items-center gap-2 bg-slate-800/75 border border-slate-700/80 hover:border-slate-500 rounded-xl px-2.5 py-2 transition";
+        row.className = "flex items-center gap-2.5 bg-slate-900/75 border border-white/10 hover:border-emerald-500/40 rounded-2xl px-3 py-2 transition";
         row.innerHTML = `
-            <div class="w-7 h-7 rounded-full bg-gradient-to-br from-slate-700 to-slate-900 border border-white/15 flex items-center justify-center text-[10px] font-bold text-cyan-300 shrink-0">
-              ${escapeHtml(initials)}
-            </div>
+            <label class="relative cursor-pointer shrink-0 group" title="Tap to upload player photo">
+              ${avatarHtml}
+              <span class="absolute -bottom-0.5 -right-0.5 w-4 h-4 rounded-full bg-slate-950 border border-white/20 flex items-center justify-center text-[9px]">📷</span>
+              <input type="file" accept="image/*" onchange="uploadSetupPlayerAvatar('${p.id}', this)" class="hidden" />
+            </label>
             <input
               type="text"
               value="${escapeHtml(p.name)}"
               oninput="renameSetupPlayer('${p.id}', this.value)"
-              class="flex-1 bg-transparent text-white text-sm font-medium focus:outline-none min-w-0"
+              class="flex-1 bg-transparent text-white text-sm font-semibold focus:outline-none min-w-0"
             />
             <button
               onclick="toggleSetupCaptain('${p.id}')"
-              class="text-[10px] px-1.5 py-0.5 rounded ${p.isCaptain ? "bg-yellow-500/25 text-yellow-300 border border-yellow-500/50 font-bold" : "text-gray-500 hover:text-gray-300"}"
+              class="text-[11px] px-2 py-1 rounded-lg ${p.isCaptain ? "bg-yellow-500/25 text-yellow-300 border border-yellow-500/50 font-bold" : "text-gray-500 hover:text-gray-300"}"
               title="Toggle Captain"
             >C</button>
             <select
               onchange="changeSetupRole('${p.id}', this.value)"
-              class="bg-slate-900/90 border border-slate-700 text-[10px] text-gray-300 rounded px-1 py-0.5 focus:outline-none"
+              class="bg-slate-950/90 border border-slate-700 text-[11px] text-gray-200 rounded-lg px-1.5 py-1 focus:outline-none"
             >
               <option value="BAT" ${role === "BAT" ? "selected" : ""}>BAT</option>
               <option value="BOWL" ${role === "BOWL" ? "selected" : ""}>BOWL</option>
@@ -1776,12 +1791,75 @@
             </select>
             <button
               onclick="removeSetupPlayer('${p.id}')"
-              class="text-gray-500 hover:text-red-400 text-sm px-1 transition"
+              class="text-gray-500 hover:text-red-400 text-base px-1 transition"
               title="Remove player"
             >✕</button>
           `;
         container.appendChild(row);
       });
+    }
+
+    function getPlayerAvatar(name) {
+      const k = String(name || "").trim().toLowerCase();
+      if (!k) return "";
+      const pools = [
+        ...(setupState.t1Players || []),
+        ...(setupState.t2Players || []),
+        ...(game.setup?.teams?.t1?.players || []),
+        ...(game.setup?.teams?.t2?.players || []),
+      ];
+      const found = pools.find((p) => p.avatar && String(p.name || "").trim().toLowerCase() === k);
+      return found ? found.avatar : "";
+    }
+
+    function renderPlayerAvatarHtml(name, avatar, sizeClass = "w-8 h-8 text-xs") {
+      if (avatar) {
+        return `<img src="${avatar}" alt="${escapeHtml(name)}" class="${sizeClass} rounded-full object-cover border border-white/20 shrink-0 shadow" />`;
+      }
+      const initials = getInitials(name);
+      return `<div class="${sizeClass} rounded-full bg-gradient-to-br from-emerald-500/30 to-cyan-500/30 border border-white/15 flex items-center justify-center font-bold text-cyan-200 shrink-0">${escapeHtml(initials)}</div>`;
+    }
+
+    async function uploadSetupPlayerAvatar(playerId, input) {
+      const file = input.files && input.files[0];
+      if (!file) return;
+      try {
+        const dataUrl = await compressImageToAvatar(file);
+        const list = getActiveSetupList();
+        const player = list.find((p) => p.id === playerId);
+        if (player) player.avatar = dataUrl;
+        renderSetupPlayers();
+        saveSetupLocal();
+        saveSetupTeamsToBackend(true);
+        showToast(`📷 Photo saved for ${player ? player.name : "player"}`);
+      } catch (e) {
+        alert("Could not process image.");
+      }
+    }
+
+    async function uploadProfilePlayerAvatar(playerName, input) {
+      const file = input.files && input.files[0];
+      if (!file) return;
+      try {
+        const dataUrl = await compressImageToAvatar(file);
+        const key = String(playerName || "").trim().toLowerCase();
+        [setupState.t1Players, setupState.t2Players, game.setup?.teams?.t1?.players, game.setup?.teams?.t2?.players].forEach((arr) => {
+          if (!Array.isArray(arr)) return;
+          arr.forEach((p) => {
+            if (String(p.name || "").trim().toLowerCase() === key) p.avatar = dataUrl;
+          });
+        });
+        saveSetupLocal();
+        await saveSetupTeamsToBackend(true);
+        if (activePlayerProfile) {
+          activePlayerProfile.avatar = dataUrl;
+          renderPlayerProfile(activePlayerProfile);
+        }
+        render();
+        showToast(`📷 Updated photo for ${playerName}`);
+      } catch (e) {
+        alert("Could not process image.");
+      }
     }
 
     function getInitials(name) {
@@ -1903,6 +1981,7 @@
           name: p.name.trim() || `Player ${i + 1}`,
           role: p.role || "AR",
           isCaptain: Boolean(p.isCaptain),
+          avatar: p.avatar || "",
         }));
       const t2Players = setupState.t2Players
         .map((p, i) => ({
@@ -1910,6 +1989,7 @@
           name: p.name.trim() || `Player ${i + 1}`,
           role: p.role || "AR",
           isCaptain: Boolean(p.isCaptain),
+          avatar: p.avatar || "",
         }));
 
       if (t1Players.length < 2 || t2Players.length < 2) {
@@ -2881,7 +2961,8 @@
       const b = curr.bowlers[curr.bowlerId];
       const bowlerEl = document.getElementById("live-bowler-name");
       if (b) {
-        bowlerEl.innerHTML = `🎾 <button onclick="openPlayerProfile('${escapeJsArg(b.name)}')" class="hover:underline text-left">${escapeHtml(b.name)}</button>`;
+        const bAv = renderPlayerAvatarHtml(b.name, getPlayerAvatar(b.name), "w-5 h-5 text-[9px] shrink-0");
+        bowlerEl.innerHTML = `<span class="inline-flex items-center gap-1.5">${bAv}<button onclick="openPlayerProfile('${escapeJsArg(b.name)}')" class="hover:underline text-left truncate">${escapeHtml(b.name)}</button></span>`;
         document.getElementById("live-bowler-figs").innerText = `${formatOvers(b.balls)}-${b.maidens}-${b.runs}-${b.wickets}`;
         const eco = b.balls > 0 ? ((b.runs / b.balls) * 6).toFixed(2) : "0.00";
         document.getElementById("live-bowler-eco").innerText = `(ECO ${eco})`;
@@ -2926,8 +3007,10 @@
         return;
       }
       const sr = batter.balls > 0 ? ((batter.runs / batter.balls) * 100).toFixed(0) : "0";
+      const avHtml = renderPlayerAvatarHtml(batter.name, getPlayerAvatar(batter.name), "w-5 h-5 text-[9px] shrink-0");
       el.innerHTML = `
-          <div class="col-span-5 truncate">
+          <div class="col-span-5 flex items-center gap-1.5 min-w-0">
+            ${avHtml}
             <button onclick="openPlayerProfile('${escapeJsArg(batter.name)}')" class="hover:underline text-left truncate max-w-full">
               ${escapeHtml(batter.name)}${isStriker ? " *" : ""}
             </button>
@@ -4532,7 +4615,7 @@
           }
         });
       }
-      return { name: playerName, team: "Current Match", role: "AR", isCaptain: false, batting: bat, bowling: bowl, matchLog };
+      return { name: playerName, team: "Current Match", role: "AR", isCaptain: false, avatar: getPlayerAvatar(playerName), batting: bat, bowling: bowl, matchLog };
     }
 
     function renderPlayerProfile(p) {
@@ -4542,11 +4625,13 @@
       const bowl = p.bowling;
 
       body.innerHTML = `
-          <!-- Hero Card -->
+          <!-- Hero Card with Photo Upload -->
           <div class="rounded-2xl p-4 bg-gradient-to-br from-slate-800 via-slate-900 to-slate-950 border border-white/10 flex items-center gap-4">
-            <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-green-500 to-cyan-500 flex items-center justify-center text-2xl font-black text-slate-950 shrink-0 shadow-lg">
-              ${escapeHtml(initials)}
-            </div>
+            <label class="relative cursor-pointer shrink-0" title="Tap to change player photo">
+              ${renderPlayerAvatarHtml(p.name, p.avatar || getPlayerAvatar(p.name), "w-16 h-16 text-2xl")}
+              <span class="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-emerald-500 text-slate-950 flex items-center justify-center text-xs shadow-md">📷</span>
+              <input type="file" accept="image/*" onchange="uploadProfilePlayerAvatar('${escapeJsArg(p.name)}', this)" class="hidden" />
+            </label>
             <div class="min-w-0 flex-1">
               <div class="flex flex-wrap items-center gap-2">
                 <h4 class="text-3xl font-[Teko] tracking-wide text-white leading-none truncate">${escapeHtml(p.name)}</h4>

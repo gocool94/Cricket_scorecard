@@ -477,6 +477,32 @@ function downloadPlayerCardPoster(p) {
   if (typeof showToast === "function") showToast("🖼️ Player card downloaded!");
 }
 
+// 11. Client-side Player Photo Compressor (112x112 JPEG data URL)
+function compressImageToAvatar(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      const img = new Image();
+      img.onload = () => {
+        const size = 112;
+        const canvas = document.createElement("canvas");
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext("2d");
+        const minSide = Math.min(img.width, img.height);
+        const sx = (img.width - minSide) / 2;
+        const sy = (img.height - minSide) / 2;
+        ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
+        resolve(canvas.toDataURL("image/jpeg", 0.78));
+      };
+      img.onerror = reject;
+      img.src = ev.target.result;
+    };
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+
 // 10. Series & Points Table Renderer
 function renderSeriesPointsTable(matches, containerId) {
   const container = document.getElementById(containerId);

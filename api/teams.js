@@ -38,6 +38,7 @@ module.exports = async (req, res) => {
         name: String(p.name || `Player ${i + 1}`).trim(),
         role: p.role || "AR",
         isCaptain: Boolean(p.isCaptain),
+        avatar: p.avatar || "",
       })),
       updatedAt: new Date().toISOString(),
     };

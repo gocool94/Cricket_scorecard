@@ -950,6 +950,8 @@
                 class="tab-btn px-3 py-1.5 rounded-lg text-xs font-bold">💥 Highest Scores</button>
               <button onclick="switchIccCategory('allrounder')" id="setup-lb-type-allrounder"
                 class="tab-btn px-3 py-1.5 rounded-lg text-xs font-bold">⭐ All-Rounders</button>
+              <button onclick="switchIccCategory('mvp')" id="setup-lb-type-mvp"
+                class="tab-btn px-3 py-1.5 rounded-lg text-xs font-bold">🏅 MVP Points</button>
             </div>
             <div class="glass-card rounded-xl p-3 overflow-x-auto">
               <table class="w-full scorecard-table" id="setup-lb-table"></table>
@@ -1475,6 +1477,14 @@
               <div id="worm-chart-container"></div>
             </div>
 
+            <!-- Partnerships Breakdown -->
+            <div class="glass-card rounded-xl p-4">
+              <span class="text-xs font-bold text-emerald-400 uppercase block mb-3 border-b border-gray-700 pb-2">
+                🤝 Partnerships Breakdown
+              </span>
+              <div id="partnerships-list" class="space-y-2.5"></div>
+            </div>
+
             <!-- Over-by-Over Summary Log -->
             <div class="glass-card rounded-xl p-4">
               <span class="text-xs font-bold text-yellow-400 uppercase block mb-3 border-b border-gray-700 pb-2">
@@ -1555,6 +1565,10 @@
             <button onclick="switchIccCategory('allrounder')" id="inline-lb-type-allrounder"
               class="tab-btn px-3 py-1.5 rounded-lg text-xs font-bold">
               ⭐ All-Rounders
+            </button>
+            <button onclick="switchIccCategory('mvp')" id="inline-lb-type-mvp"
+              class="tab-btn px-3 py-1.5 rounded-lg text-xs font-bold">
+              🏅 MVP Points
             </button>
           </div>
 
@@ -3040,6 +3054,7 @@
 
       renderVisualsForInning(inn);
       if (typeof renderWormChart === "function") renderWormChart(game, "worm-chart-container");
+      if (typeof renderPartnershipsBreakdown === "function") renderPartnershipsBreakdown(inn, "partnerships-list");
       if (typeof renderOverByOverLog === "function") renderOverByOverLog(inn, "over-by-over-log");
     }
 
@@ -4154,7 +4169,7 @@
     function switchIccCategory(type) {
       inlineStatsType = type;
       ["inline", "setup"].forEach((prefix) => {
-        ["runs", "wickets", "highscore", "allrounder"].forEach((t) => {
+        ["runs", "wickets", "highscore", "allrounder", "mvp"].forEach((t) => {
           const btn = document.getElementById(`${prefix}-lb-type-${t}`);
           if (!btn) return;
           btn.classList.remove("active", "active-blue");
@@ -4264,6 +4279,45 @@
                   <td class="text-gray-300">${r.eco}</td>
                   <td class="text-cyan-300">${r.bestDisplay}</td>
                   <td><span class="px-2 py-0.5 rounded bg-purple-500/20 text-purple-300 font-mono text-[11px] font-bold">${r.rating}</span></td>
+                </tr>`
+            )
+            .join("")}
+            </tbody>`;
+      } else if (inlineStatsType === "mvp") {
+        const map = {};
+        (leaderboardCache.batting || []).forEach((b) => {
+          const k = b.name.trim().toLowerCase();
+          map[k] = { name: b.name, team: b.team, matches: b.matches, runs: b.runs, wickets: 0, points: b.runs + b.fours * 2 + b.sixes * 3 };
+        });
+        (leaderboardCache.bowling || []).forEach((bw) => {
+          const k = bw.name.trim().toLowerCase();
+          if (!map[k]) map[k] = { name: bw.name, team: bw.team, matches: bw.matches, runs: 0, wickets: 0, points: 0 };
+          map[k].wickets = bw.wickets;
+          map[k].points += bw.wickets * 25 + (bw.maidens || 0) * 10;
+        });
+        const rows = Object.values(map)
+          .sort((a, b) => b.points - a.points || b.runs - a.runs)
+          .filter((r) => !q || r.name.toLowerCase().includes(q));
+        if (rows.length === 0) {
+          table.innerHTML = '<tbody><tr><td class="text-center text-gray-500 text-xs py-6">Play a match to see Club MVP Points!</td></tr></tbody>';
+          return;
+        }
+        table.innerHTML = `
+            <thead><tr><th class="text-left">Pos</th><th>Player</th><th>M</th><th>Runs</th><th>Wkts</th><th>MVP Pts</th></tr></thead>
+            <tbody>
+              ${rows
+            .map(
+              (r, i) => `
+                <tr>
+                  <td class="!text-left w-8">${getPosBadge(i)}</td>
+                  <td class="!text-left">
+                    <button onclick="openPlayerProfile('${escapeJsArg(r.name)}')" class="font-bold text-white hover:text-cyan-300 hover:underline text-left">${escapeHtml(r.name)}</button>
+                    <div class="text-[10px] text-gray-400">${escapeHtml(r.team)}</div>
+                  </td>
+                  <td class="text-gray-300">${r.matches}</td>
+                  <td class="text-green-400 font-bold">${r.runs}</td>
+                  <td class="text-red-400 font-bold">${r.wickets}</td>
+                  <td><span class="px-2 py-0.5 rounded bg-yellow-500/20 text-yellow-300 font-mono text-[11px] font-bold">${r.points}</span></td>
                 </tr>`
             )
             .join("")}

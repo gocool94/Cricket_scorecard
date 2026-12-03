@@ -99,7 +99,7 @@ function handlePinButtonClick() {
   }
 }
 
-// 3. Partnership Tracker
+// 3. Partnership Tracker & Breakdown
 function computeCurrentPartnership(inn) {
   if (!inn || !inn.history) return { runs: 0, balls: 0 };
   let runs = 0;
@@ -111,6 +111,45 @@ function computeCurrentPartnership(inn) {
     if (h.isLegal) balls += 1;
   }
   return { runs, balls };
+}
+
+function renderPartnershipsBreakdown(inn, containerId) {
+  const container = document.getElementById(containerId);
+  if (!container) return;
+  if (!inn || !inn.history || inn.history.length === 0) {
+    container.innerHTML = '<span class="text-gray-500 text-xs italic">No partnerships yet.</span>';
+    return;
+  }
+  const parts = [];
+  let cur = { runs: 0, balls: 0, wicketNum: 1 };
+  inn.history.forEach((h) => {
+    cur.runs += h.val || 0;
+    if (h.isLegal) cur.balls += 1;
+    if (h.type === "wicket" || h.type === "run+wicket" || h.type === "retire") {
+      parts.push(cur);
+      cur = { runs: 0, balls: 0, wicketNum: parts.length + 1 };
+    }
+  });
+  if (cur.runs > 0 || cur.balls > 0) {
+    cur.unbroken = true;
+    parts.push(cur);
+  }
+  const maxR = Math.max(1, ...parts.map((p) => p.runs));
+  container.innerHTML = parts
+    .map((p) => {
+      const pct = Math.max(8, Math.round((p.runs / maxR) * 100));
+      return `
+        <div class="space-y-1 text-xs">
+          <div class="flex justify-between">
+            <span class="text-gray-300 font-bold">Wicket ${p.wicketNum}${p.unbroken ? " (Unbroken)" : ""}</span>
+            <span class="text-green-300 font-mono font-bold">${p.runs} runs (${p.balls}b)</span>
+          </div>
+          <div class="h-1.5 w-full rounded-full bg-slate-800 overflow-hidden">
+            <div class="h-full bg-gradient-to-r from-green-500 to-cyan-400" style="width: ${pct}%"></div>
+          </div>
+        </div>`;
+    })
+    .join("");
 }
 
 // 4. Win Probability (2nd Innings)

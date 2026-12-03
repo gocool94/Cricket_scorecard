@@ -837,6 +837,11 @@
         </span>
       </div>
       <div class="flex gap-1.5 md:gap-2">
+        <button onclick="toggleSpectatorMode()" id="spectator-toggle-btn"
+          class="text-xs bg-gray-800 px-2 py-1 rounded border border-gray-700 hover:border-red-400 transition"
+          title="Toggle Live Spectator Mode (auto-refresh every 4s)">
+          📺 LIVE
+        </button>
         <button onclick="toggleSound()" id="sound-toggle-btn"
           class="text-xs bg-gray-800 px-2 py-1 rounded border border-gray-700 hover:border-green-400 transition"
           title="Toggle sound effects">
@@ -1096,6 +1101,25 @@
         </div>
       </div>
 
+      <!-- Live Spectator Mode Banner -->
+      <div id="spectator-banner" class="hidden px-3 md:px-4 pt-2">
+        <div class="rounded-xl px-3 py-2 bg-red-500/15 border border-red-500/40 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-red-500 animate-ping"></span>
+            <span class="font-bold text-red-300 uppercase tracking-wider">Live Spectator</span>
+            <span id="spectator-last-sync" class="text-[10px] text-gray-300 font-mono">4s auto-sync</span>
+          </div>
+          <div class="flex gap-1.5">
+            <button onclick="shareLiveLink()" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-cyan-300 text-[10px] font-bold">
+              📡 Share Link
+            </button>
+            <button onclick="toggleSpectatorMode(false)" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-white text-[10px] font-bold">
+              Scorer Mode
+            </button>
+          </div>
+        </div>
+      </div>
+
       <!-- TAB 1: LIVE MATCH -->
       <div id="main-panel-match" class="flex flex-col flex-1">
         <!-- Score Panel -->
@@ -1251,7 +1275,7 @@
         </div>
 
         <!-- Controls Section -->
-        <div class="p-4 glass-dark rounded-t-3xl flex-1 controls-section">
+        <div id="scorer-controls" class="p-4 glass-dark rounded-t-3xl flex-1 controls-section">
           <!-- Custom Run Input -->
           <div class="mb-4 custom-run-section">
             <div class="text-[11px] text-purple-400 uppercase tracking-widest font-bold mb-1.5 flex items-center gap-1">
@@ -3764,6 +3788,11 @@
                     >
                       Open / Scorecard
                     </button>
+                    ${
+                      !m.winner
+                        ? `<button onclick="watchMatchLive('${m.id}')" class="px-2.5 py-1.5 rounded-lg bg-red-600/25 border border-red-500/40 hover:bg-red-600/40 text-red-300 text-xs font-bold">📺 Watch Live</button>`
+                        : ""
+                    }
                     <button
                       onclick="deleteSavedMatch('${m.id}')"
                       class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-red-900/50 text-red-400 text-xs"
@@ -4378,11 +4407,135 @@
       else if (e.key.toLowerCase() === "z") undo();
     });
 
+    /* --- LIVE SPECTATOR MODE (4s AUTO-REFRESH) --- */
+    let spectatorMode = false;
+    let spectatorTimer = null;
+    let spectatorWatchId = null;
+    let lastSpectatorBallKey = null;
+
+    function toggleSpectatorMode(forceState = null) {
+      const next = forceState !== null ? forceState : !spectatorMode;
+      spectatorMode = next;
+      const btn = document.getElementById("spectator-toggle-btn");
+      const banner = document.getElementById("spectator-banner");
+      const controls = document.getElementById("scorer-controls");
+
+      if (btn) {
+        btn.className = spectatorMode
+          ? "text-xs bg-red-600/30 text-red-200 px-2 py-1 rounded border border-red-500/60 font-bold animate-pulse"
+          : "text-xs bg-gray-800 px-2 py-1 rounded border border-gray-700 hover:border-red-400 transition";
+      }
+      if (banner) banner.classList.toggle("hidden", !spectatorMode);
+      if (controls) controls.classList.toggle("hidden", spectatorMode);
+
+      if (spectatorMode) {
+        if (!spectatorWatchId && game.started && game.id) {
+          spectatorWatchId = game.id;
+        }
+        startSpectatorPolling();
+        showToast("📺 Live Spectator Mode ON (4s auto-refresh)");
+      } else {
+        stopSpectatorPolling();
+        showToast("🏏 Switched to Scorer Mode");
+      }
+    }
+
+    function watchMatchLive(matchId) {
+      spectatorWatchId = matchId;
+      closeClubHub();
+      toggleSpectatorMode(true);
+    }
+
+    function startSpectatorPolling() {
+      stopSpectatorPolling();
+      pollSpectatorMatch();
+      spectatorTimer = setInterval(pollSpectatorMatch, 4000);
+    }
+
+    function stopSpectatorPolling() {
+      if (spectatorTimer) {
+        clearInterval(spectatorTimer);
+        spectatorTimer = null;
+      }
+    }
+
+    async function pollSpectatorMatch() {
+      if (!spectatorMode || !backendOnline) return;
+      try {
+        let targetId = spectatorWatchId;
+        if (!targetId) {
+          const listRes = await fetch("/api/matches");
+          if (listRes.ok) {
+            const listData = await listRes.json();
+            const list = listData.matches || [];
+            const live = list.find((m) => !m.winner) || list[0];
+            if (live) targetId = live.id;
+          }
+        }
+        if (!targetId) return;
+        spectatorWatchId = targetId;
+
+        const res = await fetch(`/api/matches/${encodeURIComponent(targetId)}`);
+        if (!res.ok) return;
+        const data = await res.json();
+        if (!data.match) return;
+
+        const incoming = data.match;
+        const inn = incoming.innings && incoming.innings[incoming.status?.currentInning || 1];
+        const newBallKey = inn ? `${incoming.status?.currentInning}_${inn.balls}_${inn.runs}_${inn.wickets}` : null;
+
+        // Celebrate new 4s, 6s, or wickets on spectator phones
+        if (lastSpectatorBallKey && newBallKey && newBallKey !== lastSpectatorBallKey && inn && inn.history.length > 0) {
+          const lastEv = inn.history[inn.history.length - 1];
+          if (lastEv.type === "wicket" || lastEv.type === "run+wicket") triggerAnim("WICKET!", "anim-out-text", "out");
+          else if (lastEv.val === 6) triggerAnim("SIX!", "anim-six-text", "six");
+          else if (lastEv.val === 4) triggerAnim("FOUR!", "anim-four-text", "four");
+        }
+        lastSpectatorBallKey = newBallKey;
+
+        const prevTab = currentMainTab;
+        game = incoming;
+        if (document.getElementById("game-screen").classList.contains("hidden-screen")) {
+          enterGameScreen();
+        } else {
+          updateInningIndicators();
+          render();
+          if (prevTab === "playerstats") loadInlinePlayerStats("inline");
+        }
+
+        const syncEl = document.getElementById("spectator-last-sync");
+        if (syncEl) {
+          syncEl.innerText = `Synced ${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" })}`;
+        }
+      } catch (e) {}
+    }
+
+    function shareLiveLink() {
+      const id = spectatorWatchId || game.id;
+      const base = window.location.origin + window.location.pathname;
+      const url = id ? `${base}?watch=${encodeURIComponent(id)}` : `${base}?live=1`;
+      navigator.clipboard.writeText(url).then(() => showToast("📡 Live spectator link copied!"));
+    }
+
+    function checkUrlWatchParam() {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const watchId = params.get("watch");
+        const liveFlag = params.get("live");
+        if (watchId) {
+          spectatorWatchId = watchId;
+          toggleSpectatorMode(true);
+        } else if (liveFlag === "1") {
+          toggleSpectatorMode(true);
+        }
+      } catch (e) {}
+    }
+
     // Initialize
     updateTossLabels();
     renderSetupPlayers();
     loadSetupLocal();
-    checkBackendHealth();
+    checkBackendHealth().then(() => checkUrlWatchParam());
     loadSavedMatch();
   </script>
 </body>

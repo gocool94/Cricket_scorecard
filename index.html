@@ -6,7 +6,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#22c55e" />
   <link rel="manifest" href="/manifest.json" />
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8F%8F%3C/text%3E%3C/svg%3E" />
+  <link rel="icon"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8F%8F%3C/text%3E%3C/svg%3E" />
   <title>Gully Cricket: Night Edition — Pro Scorecard</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="/js/pro-features.js"></script>
@@ -21,6 +22,7 @@
       --neon-purple: #bf40bf;
     }
 
+    html,
     body {
       font-family: "Roboto", sans-serif;
       background-color: #0f172a;
@@ -29,8 +31,10 @@
           #0f172a 100%);
       color: #fff;
       touch-action: manipulation;
-      min-height: 100vh;
+      min-height: 100dvh;
+      max-width: 100vw;
       overflow-x: hidden;
+      font-size: 15px;
       -webkit-tap-highlight-color: transparent;
     }
 
@@ -377,13 +381,13 @@
       border-radius: 10px;
     }
 
-    /* Scorecard Table */
+    /* Scorecard Table - Mobile Fit */
     .scorecard-table th {
-      font-size: 10px;
+      font-size: 11px;
       text-transform: uppercase;
-      letter-spacing: 0.08em;
+      letter-spacing: 0.04em;
       color: #94a3b8;
-      padding: 8px 6px;
+      padding: 7px 4px;
       border-bottom: 1px solid rgba(255, 255, 255, 0.1);
       text-align: right;
     }
@@ -393,7 +397,7 @@
     }
 
     .scorecard-table td {
-      padding: 8px 6px;
+      padding: 8px 4px;
       border-bottom: 1px solid rgba(255, 255, 255, 0.05);
       font-size: 13px;
       text-align: right;
@@ -405,12 +409,12 @@
 
     @media (max-width: 640px) {
       body {
-        font-size: 14px;
+        font-size: 15px;
       }
 
       .btn-keypad {
-        height: 64px;
-        font-size: 1.5rem;
+        height: 68px;
+        font-size: 1.85rem;
       }
 
       #event-text {
@@ -674,8 +678,8 @@
 
   <!-- MODAL: Club Hub (Leaderboard, Teams & Match History) -->
   <div id="club-hub-modal"
-    class="fixed inset-0 z-[115] hidden flex items-center justify-center bg-black/90 backdrop-blur-md p-3 md:p-6">
-    <div class="max-w-2xl w-full max-h-[90vh] glass-dark rounded-2xl p-4 md:p-6 flex flex-col border border-white/15">
+    class="fixed inset-0 z-[115] hidden flex items-center justify-center bg-black/90 backdrop-blur-md p-2">
+    <div class="max-w-[430px] w-full max-h-[92dvh] glass-dark rounded-2xl p-4 flex flex-col border border-white/15">
       <div class="flex items-center justify-between border-b border-white/10 pb-3 mb-4">
         <div>
           <h3 class="text-3xl font-[Teko] tracking-wider text-yellow-400 uppercase leading-none">
@@ -759,9 +763,9 @@
 
   <!-- MODAL: Individual Player Stats Page -->
   <div id="player-profile-modal"
-    class="fixed inset-0 z-[125] hidden flex items-center justify-center bg-black/92 backdrop-blur-xl p-3 md:p-6">
+    class="fixed inset-0 z-[125] hidden flex items-center justify-center bg-black/92 backdrop-blur-xl p-2">
     <div
-      class="max-w-xl w-full max-h-[92vh] glass-dark rounded-2xl p-4 md:p-6 flex flex-col border border-cyan-500/25 overflow-hidden">
+      class="max-w-[430px] w-full max-h-[92dvh] glass-dark rounded-2xl p-4 flex flex-col border border-cyan-500/25 overflow-hidden">
       <!-- Top Bar -->
       <div class="flex items-center justify-between border-b border-white/10 pb-3 mb-4">
         <button onclick="closePlayerProfile()"
@@ -841,56 +845,44 @@
     </div>
   </div>
 
-  <!-- Main Container -->
-  <div class="flex-1 flex flex-col max-w-2xl mx-auto w-full relative">
-    <!-- Header -->
-    <header class="p-4 flex justify-between items-center sticky top-0 z-40 glass-dark">
-      <div class="flex items-center gap-2">
-        <div class="w-3 h-3 rounded-full bg-green-500 animate-pulse"></div>
-        <h1 class="text-xl font-bold tracking-widest text-gray-300">
+  <!-- Main Container (Mobile-First Shell) -->
+  <div class="flex-1 flex flex-col max-w-[430px] mx-auto w-full min-h-[100dvh] relative">
+    <!-- Compact Mobile Header -->
+    <header class="px-3 py-2.5 flex justify-between items-center sticky top-0 z-40 glass-dark border-b border-white/10">
+      <div class="flex items-center gap-1.5 min-w-0">
+        <div class="w-2.5 h-2.5 rounded-full bg-green-500 animate-pulse shrink-0"></div>
+        <h1 class="text-xl font-bold tracking-wider text-gray-200 leading-none">
           GULLY<span class="text-green-400">PRO</span>
         </h1>
         <span id="backend-status-badge"
-          class="text-[10px] px-2 py-0.5 rounded-full bg-slate-800 border border-slate-700 text-gray-400"
+          class="text-[10px] px-1.5 py-0.5 rounded-full bg-slate-800 border border-slate-700 text-gray-400 shrink-0"
           title="Backend sync status">
-          🟡 Local
+          🟡
         </span>
       </div>
-      <div class="flex gap-1.5 md:gap-2">
+      <div class="flex items-center gap-1 shrink-0">
         <button onclick="toggleSpectatorMode()" id="spectator-toggle-btn"
-          class="text-xs bg-gray-800 px-2 py-1 rounded border border-gray-700 hover:border-red-400 transition"
-          title="Toggle Live Spectator Mode (auto-refresh every 4s)">
-          📺 LIVE
+          class="text-xs bg-gray-800 px-2 py-1.5 rounded-lg border border-gray-700 hover:border-red-400 transition font-bold"
+          title="Live Spectator Mode">
+          📺
         </button>
         <button onclick="toggleVoiceCommentary()" id="voice-toggle-btn"
-          class="text-xs bg-gray-800 px-2 py-1 rounded border border-gray-700 hover:border-cyan-400 transition"
-          title="Toggle Voice Commentary">
+          class="text-xs bg-gray-800 px-2 py-1.5 rounded-lg border border-gray-700 hover:border-cyan-400 transition"
+          title="Voice Commentary">
           😶
         </button>
         <button onclick="handlePinButtonClick()" id="pin-toggle-btn"
-          class="text-xs bg-gray-800 px-2 py-1 rounded border border-gray-700 hover:border-amber-400 transition"
+          class="text-xs bg-gray-800 px-2 py-1.5 rounded-lg border border-gray-700 hover:border-amber-400 transition"
           title="Scorer PIN Lock">
-          🔓 PIN
+          🔓
         </button>
         <button onclick="toggleSound()" id="sound-toggle-btn"
-          class="text-xs bg-gray-800 px-2 py-1 rounded border border-gray-700 hover:border-green-400 transition"
-          title="Toggle sound effects">
+          class="text-xs bg-gray-800 px-2 py-1.5 rounded-lg border border-gray-700 hover:border-green-400 transition"
+          title="Sound Effects">
           🔊
         </button>
-        <button onclick="openStatsTabOrModal()"
-          class="text-xs bg-yellow-500/15 text-yellow-300 px-2.5 py-1 rounded border border-yellow-500/30 hover:bg-yellow-500/25 transition font-bold">
-          📊 STATS
-        </button>
-        <button onclick="openAddPlayerModal()" id="header-add-player-btn"
-          class="hidden text-xs bg-gray-800 px-2.5 py-1 rounded border border-gray-700 hover:border-cyan-400 hover:text-cyan-400 transition">
-          👥 SQUAD
-        </button>
-        <button onclick="toggleStats()"
-          class="text-xs bg-gray-800 px-3 py-1 rounded border border-gray-700 hover:border-blue-500 hover:text-blue-400 transition">
-          SCORECARD
-        </button>
         <button onclick="confirmReset()"
-          class="text-xs bg-gray-800 px-3 py-1 rounded border border-gray-700 hover:border-red-500 hover:text-red-500 transition">
+          class="text-xs bg-red-500/15 text-red-300 px-2.5 py-1.5 rounded-lg border border-red-500/30 font-bold">
           RESTART
         </button>
       </div>
@@ -898,8 +890,8 @@
 
     <!-- Setup Screen -->
     <div id="setup-screen"
-      class="fixed inset-0 z-50 bg-gradient-to-b from-slate-900 to-slate-950 flex flex-col p-4 md:p-6 overflow-y-auto">
-      <div class="flex-1 max-w-2xl mx-auto w-full">
+      class="fixed inset-0 z-50 bg-gradient-to-b from-slate-900 to-slate-950 flex flex-col p-3 overflow-y-auto">
+      <div class="flex-1 max-w-[430px] mx-auto w-full">
         <div class="flex items-center justify-between mb-3">
           <h2 class="text-3xl md:text-4xl text-white tracking-widest relative pb-1">
             <span class="bg-gradient-to-r from-green-400 to-blue-400 bg-clip-text text-transparent">
@@ -1070,8 +1062,8 @@
               </button>
             </div>
 
-            <!-- Players Grid -->
-            <div id="setup-players-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-60 overflow-y-auto pr-1">
+            <!-- Players Grid (1-col mobile friendly with big text) -->
+            <div id="setup-players-list" class="grid grid-cols-1 gap-2 max-h-64 overflow-y-auto pr-1">
             </div>
           </div>
 
@@ -1143,17 +1135,20 @@
 
       <!-- Live Spectator Mode Banner -->
       <div id="spectator-banner" class="hidden px-3 md:px-4 pt-2">
-        <div class="rounded-xl px-3 py-2 bg-red-500/15 border border-red-500/40 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div
+          class="rounded-xl px-3 py-2 bg-red-500/15 border border-red-500/40 flex flex-wrap items-center justify-between gap-2 text-xs">
           <div class="flex items-center gap-2">
             <span class="w-2.5 h-2.5 rounded-full bg-red-500 animate-ping"></span>
             <span class="font-bold text-red-300 uppercase tracking-wider">Live Spectator</span>
             <span id="spectator-last-sync" class="text-[10px] text-gray-300 font-mono">4s auto-sync</span>
           </div>
           <div class="flex gap-1.5">
-            <button onclick="shareLiveLink()" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-cyan-300 text-[10px] font-bold">
+            <button onclick="shareLiveLink()"
+              class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-cyan-300 text-[10px] font-bold">
               📡 Share Link
             </button>
-            <button onclick="toggleSpectatorMode(false)" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-white text-[10px] font-bold">
+            <button onclick="toggleSpectatorMode(false)"
+              class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-white text-[10px] font-bold">
               Scorer Mode
             </button>
           </div>
@@ -1177,7 +1172,7 @@
                     TEAM A
                   </div>
                 </div>
-                <div class="text-4xl md:text-5xl font-[Teko] leading-none score-display" id="disp-t1-score">
+                <div class="text-5xl font-[Teko] leading-none score-display" id="disp-t1-score">
                   0/0
                 </div>
                 <div class="text-xs text-gray-400 mt-1">
@@ -1213,7 +1208,7 @@
                   </div>
                   <div class="w-2 h-2 bg-blue-500 rounded-full opacity-50 shrink-0" id="active-dot-2"></div>
                 </div>
-                <div class="text-4xl md:text-5xl font-[Teko] leading-none opacity-50 score-display" id="disp-t2-score">
+                <div class="text-5xl font-[Teko] leading-none opacity-50 score-display" id="disp-t2-score">
                   0/0
                 </div>
                 <div class="text-xs text-gray-400 mt-1 opacity-50" id="t2-overs-wrap">
@@ -1251,7 +1246,9 @@
                 <span class="text-green-300" id="win-prob-defend">Defending: 50%</span>
               </div>
               <div class="h-2 w-full rounded-full bg-green-500/30 overflow-hidden flex">
-                <div id="win-prob-fill" class="h-full bg-gradient-to-r from-blue-500 to-cyan-400 transition-all duration-500" style="width: 50%"></div>
+                <div id="win-prob-fill"
+                  class="h-full bg-gradient-to-r from-blue-500 to-cyan-400 transition-all duration-500"
+                  style="width: 50%"></div>
               </div>
             </div>
 
@@ -1263,43 +1260,47 @@
                 </span>
                 <div class="flex gap-1.5">
                   <button onclick="swapStrike()"
-                    class="text-[10px] px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-green-400 border border-slate-700 transition">
+                    class="text-[11px] px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-green-400 border border-slate-700 font-bold transition">
                     ⇄ Swap
                   </button>
                   <button onclick="retireHurtStriker()"
-                    class="text-[10px] px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700 transition"
+                    class="text-[11px] px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700 font-bold transition"
                     title="Retire striker hurt without losing a wicket">
                     🩹 Retire
                   </button>
                   <button onclick="openChangeBowlerModal()"
-                    class="text-[10px] px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-blue-400 border border-slate-700 transition">
+                    class="text-[11px] px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-blue-400 border border-slate-700 font-bold transition">
                     🎾 Bowler
+                  </button>
+                  <button onclick="openAddPlayerModal()" id="header-add-player-btn"
+                    class="text-[11px] px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-cyan-300 border border-slate-700 font-bold transition">
+                    👥
                   </button>
                 </div>
               </div>
 
               <!-- Batters Mini Table -->
-              <div class="bg-slate-900/60 rounded-xl p-2.5 space-y-1.5 text-xs">
-                <div class="grid grid-cols-12 text-[10px] text-gray-500 uppercase pb-1 border-b border-white/5">
+              <div class="bg-slate-900/60 rounded-xl p-2.5 space-y-1.5 text-sm">
+                <div class="grid grid-cols-12 text-[11px] text-gray-500 uppercase pb-1 border-b border-white/5">
                   <div class="col-span-5">Batter</div>
-                  <div class="col-span-2 text-right">R (B)</div>
+                  <div class="col-span-3 text-right">R (B)</div>
                   <div class="col-span-1 text-right">4s</div>
                   <div class="col-span-1 text-right">6s</div>
-                  <div class="col-span-3 text-right">SR</div>
+                  <div class="col-span-2 text-right">SR</div>
                 </div>
                 <div id="live-striker-row" class="grid grid-cols-12 items-center text-green-300 font-bold">
                   <div class="col-span-5 truncate">-</div>
-                  <div class="col-span-2 text-right">0 (0)</div>
+                  <div class="col-span-3 text-right">0 (0)</div>
                   <div class="col-span-1 text-right">0</div>
                   <div class="col-span-1 text-right">0</div>
-                  <div class="col-span-3 text-right">0.0</div>
+                  <div class="col-span-2 text-right">0</div>
                 </div>
                 <div id="live-nonstriker-row" class="grid grid-cols-12 items-center text-gray-300">
                   <div class="col-span-5 truncate">-</div>
-                  <div class="col-span-2 text-right">0 (0)</div>
+                  <div class="col-span-3 text-right">0 (0)</div>
                   <div class="col-span-1 text-right">0</div>
                   <div class="col-span-1 text-right">0</div>
-                  <div class="col-span-3 text-right">0.0</div>
+                  <div class="col-span-2 text-right">0</div>
                 </div>
               </div>
 
@@ -1334,9 +1335,11 @@
         </div>
 
         <!-- PIN Lock Banner (when locked) -->
-        <div id="pin-lock-banner" class="hidden p-4 mx-3 mb-4 rounded-2xl glass-dark border border-amber-500/40 text-center space-y-2">
+        <div id="pin-lock-banner"
+          class="hidden p-4 mx-3 mb-4 rounded-2xl glass-dark border border-amber-500/40 text-center space-y-2">
           <div class="text-sm font-bold text-amber-300">🔒 Scoring Controls Locked by Scorer PIN</div>
-          <button onclick="handlePinButtonClick()" class="px-4 py-2 rounded-xl bg-amber-500 text-black text-xs font-bold uppercase">
+          <button onclick="handlePinButtonClick()"
+            class="px-4 py-2 rounded-xl bg-amber-500 text-black text-xs font-bold uppercase">
             Enter PIN to Unlock
           </button>
         </div>
@@ -2920,17 +2923,17 @@
         el.innerHTML = `<div class="col-span-12 text-gray-500">-</div>`;
         return;
       }
-      const sr = batter.balls > 0 ? ((batter.runs / batter.balls) * 100).toFixed(1) : "0.0";
+      const sr = batter.balls > 0 ? ((batter.runs / batter.balls) * 100).toFixed(0) : "0";
       el.innerHTML = `
           <div class="col-span-5 truncate">
             <button onclick="openPlayerProfile('${escapeJsArg(batter.name)}')" class="hover:underline text-left truncate max-w-full">
               ${escapeHtml(batter.name)}${isStriker ? " *" : ""}
             </button>
           </div>
-          <div class="col-span-2 text-right">${batter.runs} (${batter.balls})</div>
+          <div class="col-span-3 text-right">${batter.runs} (${batter.balls})</div>
           <div class="col-span-1 text-right">${batter.fours}</div>
           <div class="col-span-1 text-right">${batter.sixes}</div>
-          <div class="col-span-3 text-right">${sr}</div>
+          <div class="col-span-2 text-right">${sr}</div>
         `;
     }
 
@@ -3370,11 +3373,13 @@
       const badge = document.getElementById("backend-status-badge");
       if (!badge) return;
       if (online) {
-        badge.innerHTML = "🟢 Club DB";
-        badge.className = "text-[10px] px-2 py-0.5 rounded-full bg-green-500/15 border border-green-500/40 text-green-300";
+        badge.innerHTML = "🟢";
+        badge.title = "Connected to Club DB";
+        badge.className = "text-[10px] px-1.5 py-0.5 rounded-full bg-green-500/15 border border-green-500/40 text-green-300 shrink-0";
       } else {
-        badge.innerHTML = "🟡 Local";
-        badge.className = "text-[10px] px-2 py-0.5 rounded-full bg-slate-800 border border-slate-700 text-gray-400";
+        badge.innerHTML = "🟡";
+        badge.title = "Local Storage Mode";
+        badge.className = "text-[10px] px-1.5 py-0.5 rounded-full bg-slate-800 border border-slate-700 text-gray-400 shrink-0";
       }
     }
 
@@ -3553,7 +3558,7 @@
         if (idx >= 0) list[idx] = copy;
         else list.unshift(copy);
         localStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(list.slice(0, 100)));
-      } catch (e) {}
+      } catch (e) { }
     }
 
     function saveMatch() {
@@ -3896,7 +3901,7 @@
           const res = await fetch("/api/matches");
           const data = await res.json();
           matches = data.matches || [];
-        } catch (e) {}
+        } catch (e) { }
       }
 
       // Merge any local history matches not in backend response
@@ -3961,13 +3966,12 @@
                   ${escapeHtml(topTeam)} <span class="text-green-400 font-mono text-sm mx-1">${topWins} - ${secWins}</span> ${escapeHtml(secTeam)}
                 </span>
                 ${ties > 0 ? `<span class="text-[10px] text-amber-300">(${ties} Tie${ties > 1 ? "s" : ""})</span>` : ""}
-                ${
-                  topWins > 0
-                    ? `<span class="text-[10px] px-2 py-0.5 rounded-full ${tied ? "bg-amber-500/20 text-amber-300" : "bg-yellow-500/20 text-yellow-300"} font-bold">
+                ${topWins > 0
+                ? `<span class="text-[10px] px-2 py-0.5 rounded-full ${tied ? "bg-amber-500/20 text-amber-300" : "bg-yellow-500/20 text-yellow-300"} font-bold">
                         ${tied ? "🤝 Day Tied" : `🏆 ${escapeHtml(topTeam)} won the day`}
                       </span>`
-                    : ""
-                }
+                : ""
+              }
               </div>`;
           } else if (teamEntries.length === 1 && teamEntries[0][1] > 0) {
             tallyHtml = `<span class="text-xs font-bold text-green-300">🏆 ${escapeHtml(teamEntries[0][0])}: ${teamEntries[0][1]} Win${teamEntries[0][1] > 1 ? "s" : ""}</span>`;
@@ -3999,11 +4003,10 @@
                     >
                       Open / Scorecard
                     </button>
-                    ${
-                      !m.winner
-                        ? `<button onclick="watchMatchLive('${m.id}')" class="px-2.5 py-1.5 rounded-lg bg-red-600/25 border border-red-500/40 hover:bg-red-600/40 text-red-300 text-xs font-bold">📺 Watch Live</button>`
-                        : ""
-                    }
+                    ${!m.winner
+                  ? `<button onclick="watchMatchLive('${m.id}')" class="px-2.5 py-1.5 rounded-lg bg-red-600/25 border border-red-500/40 hover:bg-red-600/40 text-red-300 text-xs font-bold">📺 Watch Live</button>`
+                  : ""
+                }
                     <button
                       onclick="deleteSavedMatch('${m.id}')"
                       class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-red-900/50 text-red-400 text-xs"
@@ -4064,9 +4067,9 @@
       try {
         const list = getLocalHistory().filter((m) => m.id !== matchId);
         localStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(list));
-      } catch (e) {}
+      } catch (e) { }
       if (backendOnline) {
-        await fetch(`/api/matches/${encodeURIComponent(matchId)}`, { method: "DELETE" }).catch(() => {});
+        await fetch(`/api/matches/${encodeURIComponent(matchId)}`, { method: "DELETE" }).catch(() => { });
       }
       loadClubMatches();
     }
@@ -4571,27 +4574,24 @@
           </div>
 
           <!-- Head-to-Head Rivalries -->
-          ${
-            p.rivalries && ((p.rivalries.vsBowlers && p.rivalries.vsBowlers.length > 0) || (p.rivalries.vsBatters && p.rivalries.vsBatters.length > 0))
-              ? `<div class="glass-card rounded-xl p-3.5 space-y-2">
+          ${p.rivalries && ((p.rivalries.vsBowlers && p.rivalries.vsBowlers.length > 0) || (p.rivalries.vsBatters && p.rivalries.vsBatters.length > 0))
+          ? `<div class="glass-card rounded-xl p-3.5 space-y-2">
                   <div class="text-xs font-bold text-amber-400 uppercase tracking-wider">⚔️ Head-to-Head Rivalries</div>
-                  ${
-                    p.rivalries.vsBowlers && p.rivalries.vsBowlers.length > 0
-                      ? `<div class="text-[11px] text-gray-300 space-y-1"><div class="text-[10px] text-gray-500 uppercase">Batting vs Bowlers</div>${p.rivalries.vsBowlers
-                          .map((r) => `<div class="flex justify-between bg-slate-900/60 px-2.5 py-1 rounded"><span>vs ${escapeHtml(r.opponent)}</span><span class="font-mono text-green-300">${r.runs}r (${r.balls}b)${r.outs ? ` · ${r.outs} out` : ""}</span></div>`)
-                          .join("")}</div>`
-                      : ""
-                  }
-                  ${
-                    p.rivalries.vsBatters && p.rivalries.vsBatters.length > 0
-                      ? `<div class="text-[11px] text-gray-300 space-y-1 pt-1"><div class="text-[10px] text-gray-500 uppercase">Bowling vs Batters</div>${p.rivalries.vsBatters
-                          .map((r) => `<div class="flex justify-between bg-slate-900/60 px-2.5 py-1 rounded"><span>vs ${escapeHtml(r.opponent)}</span><span class="font-mono text-blue-300">${r.runs}r (${r.balls}b)${r.outs ? ` · ${r.outs} wkt` : ""}</span></div>`)
-                          .join("")}</div>`
-                      : ""
-                  }
-                </div>`
-              : ""
+                  ${p.rivalries.vsBowlers && p.rivalries.vsBowlers.length > 0
+            ? `<div class="text-[11px] text-gray-300 space-y-1"><div class="text-[10px] text-gray-500 uppercase">Batting vs Bowlers</div>${p.rivalries.vsBowlers
+              .map((r) => `<div class="flex justify-between bg-slate-900/60 px-2.5 py-1 rounded"><span>vs ${escapeHtml(r.opponent)}</span><span class="font-mono text-green-300">${r.runs}r (${r.balls}b)${r.outs ? ` · ${r.outs} out` : ""}</span></div>`)
+              .join("")}</div>`
+            : ""
           }
+                  ${p.rivalries.vsBatters && p.rivalries.vsBatters.length > 0
+            ? `<div class="text-[11px] text-gray-300 space-y-1 pt-1"><div class="text-[10px] text-gray-500 uppercase">Bowling vs Batters</div>${p.rivalries.vsBatters
+              .map((r) => `<div class="flex justify-between bg-slate-900/60 px-2.5 py-1 rounded"><span>vs ${escapeHtml(r.opponent)}</span><span class="font-mono text-blue-300">${r.runs}r (${r.balls}b)${r.outs ? ` · ${r.outs} wkt` : ""}</span></div>`)
+              .join("")}</div>`
+            : ""
+          }
+                </div>`
+          : ""
+        }
 
           <!-- Match-by-Match Form Log -->
           <div class="glass-card rounded-xl p-3.5">
@@ -4783,7 +4783,7 @@
         if (syncEl) {
           syncEl.innerText = `Synced ${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" })}`;
         }
-      } catch (e) {}
+      } catch (e) { }
     }
 
     function shareLiveLink() {
@@ -4804,12 +4804,12 @@
         } else if (liveFlag === "1") {
           toggleSpectatorMode(true);
         }
-      } catch (e) {}
+      } catch (e) { }
     }
 
     // Initialize
     if ("serviceWorker" in navigator && window.location.protocol !== "file:") {
-      navigator.serviceWorker.register("/sw.js").catch(() => {});
+      navigator.serviceWorker.register("/sw.js").catch(() => { });
     }
     if (typeof updatePinButtonUi === "function") updatePinButtonUi();
     updateTossLabels();

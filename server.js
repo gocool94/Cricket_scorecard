@@ -61,14 +61,23 @@ const server = http.createServer(async (req, res) => {
   if (pathname === "/api/player") return playerHandler(req, res);
   if (pathname === "/api/backup") return backupHandler(req, res);
 
-  if (pathname === "/" || pathname === "/index.html") {
-    const htmlPath = path.join(ROOT_DIR, "index.html");
-    fs.readFile(htmlPath, "utf8", (err, content) => {
+  const staticMap = {
+    "/": { file: "index.html", type: "text/html; charset=utf-8" },
+    "/index.html": { file: "index.html", type: "text/html; charset=utf-8" },
+    "/manifest.json": { file: "manifest.json", type: "application/json; charset=utf-8" },
+    "/sw.js": { file: "sw.js", type: "application/javascript; charset=utf-8" },
+    "/js/pro-features.js": { file: "js/pro-features.js", type: "application/javascript; charset=utf-8" },
+  };
+
+  if (staticMap[pathname]) {
+    const entry = staticMap[pathname];
+    const filePath = path.join(ROOT_DIR, entry.file);
+    fs.readFile(filePath, "utf8", (err, content) => {
       if (err) {
-        res.writeHead(500);
-        return res.end("Error loading index.html");
+        res.writeHead(404);
+        return res.end("Not found");
       }
-      res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
+      res.writeHead(200, { "Content-Type": entry.type });
       res.end(content);
     });
     return;

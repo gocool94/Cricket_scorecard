@@ -24,6 +24,11 @@ module.exports = async (req, res) => {
         id: m.id,
         updatedAt: m.updatedAt,
         overs: m.setup ? m.setup.overs : 0,
+        seriesName: m.setup && m.setup.seriesName ? m.setup.seriesName : "Sunday Club Cup",
+        t1RawRuns: inn1 ? inn1.runs : 0,
+        t1RawBalls: inn1 ? inn1.balls : 0,
+        t2RawRuns: inn2 ? inn2.runs : 0,
+        t2RawBalls: inn2 ? inn2.balls : 0,
         t1Name:
           m.setup && m.setup.teams && inn1
             ? m.setup.teams[inn1.battingTeamKey].name

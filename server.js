@@ -10,7 +10,6 @@ const playerHandler = require("./api/player");
 const backupHandler = require("./api/backup");
 
 const PORT = process.env.PORT || 3000;
-const ROOT_DIR = __dirname;
 
 function wrapRes(res) {
   res.status = (code) => {
@@ -46,6 +45,17 @@ function readJsonBody(req) {
   });
 }
 
+function serveStaticFile(res, filePath, contentType) {
+  fs.readFile(filePath, "utf8", (err, content) => {
+    if (err) {
+      res.writeHead(404);
+      return res.end("Not found");
+    }
+    res.writeHead(200, { "Content-Type": contentType });
+    res.end(content);
+  });
+}
+
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, `http://${req.headers.host}`);
   const pathname = url.pathname;
@@ -61,32 +71,32 @@ const server = http.createServer(async (req, res) => {
   if (pathname === "/api/player") return playerHandler(req, res);
   if (pathname === "/api/backup") return backupHandler(req, res);
 
-  const staticMap = {
-    "/": { file: "index.html", type: "text/html; charset=utf-8" },
-    "/index.html": { file: "index.html", type: "text/html; charset=utf-8" },
-    "/manifest.json": { file: "manifest.json", type: "application/json; charset=utf-8" },
-    "/sw.js": { file: "sw.js", type: "application/javascript; charset=utf-8" },
-    "/js/pro-features.js": { file: "js/pro-features.js", type: "application/javascript; charset=utf-8" },
-  };
-
-  if (staticMap[pathname]) {
-    const entry = staticMap[pathname];
-    const filePath = path.join(ROOT_DIR, entry.file);
-    fs.readFile(filePath, "utf8", (err, content) => {
-      if (err) {
-        res.writeHead(404);
-        return res.end("Not found");
-      }
-      res.writeHead(200, { "Content-Type": entry.type });
-      res.end(content);
-    });
-    return;
+  // Explicit literal paths so Vercel @vercel/nft bundles every static file
+  if (pathname === "/" || pathname === "/index.html") {
+    return serveStaticFile(res, path.join(__dirname, "index.html"), "text/html; charset=utf-8");
+  }
+  if (pathname === "/manifest.json") {
+    return serveStaticFile(res, path.join(__dirname, "manifest.json"), "application/json; charset=utf-8");
+  }
+  if (pathname === "/sw.js") {
+    return serveStaticFile(res, path.join(__dirname, "sw.js"), "application/javascript; charset=utf-8");
+  }
+  if (pathname === "/js/pro-features.js") {
+    return serveStaticFile(res, path.join(__dirname, "js", "pro-features.js"), "application/javascript; charset=utf-8");
+  }
+  if (pathname === "/favicon.ico") {
+    res.writeHead(204);
+    return res.end();
   }
 
   res.writeHead(404);
   res.end("Not found");
 });
 
-server.listen(PORT, "0.0.0.0", () => {
-  console.log(`🏏 GullyPro Club Cricket Server running at http://localhost:${PORT}`);
-});
+if (require.main === module) {
+  server.listen(PORT, "0.0.0.0", () => {
+    console.log(`🏏 GullyPro Club Cricket Server running at http://localhost:${PORT}`);
+  });
+}
+
+module.exports = server;

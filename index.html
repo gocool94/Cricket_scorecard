@@ -1758,7 +1758,7 @@
               type="text"
               value="${escapeHtml(p.name)}"
               oninput="renameSetupPlayer('${p.id}', this.value)"
-              class="flex-1 bg-transparent text-white text-xs font-medium focus:outline-none min-w-0"
+              class="flex-1 bg-transparent text-white text-sm font-medium focus:outline-none min-w-0"
             />
             <button
               onclick="toggleSetupCaptain('${p.id}')"
@@ -1820,7 +1820,9 @@
       input.value = "";
       playSound("click");
       renderSetupPlayers();
-      scheduleAutoSaveSetup();
+      saveSetupLocal();
+      saveSetupTeamsToBackend(true);
+      showToast(`✓ Added & saved "${name}"`);
     }
 
     function renameSetupPlayer(id, newName) {
@@ -3312,6 +3314,7 @@
           t1Name: (document.getElementById("t1-name").value || "").trim() || "Team A",
           t2Name: (document.getElementById("t2-name").value || "").trim() || "Team B",
           overs: parseInt(document.getElementById("match-overs").value, 10) || 8,
+          seriesName: (document.getElementById("series-name")?.value || "").trim() || "Sunday Club Cup",
           t1TeamId: setupState.t1TeamId,
           t2TeamId: setupState.t2TeamId,
           t1Players: setupState.t1Players,
@@ -3330,11 +3333,15 @@
         if (s.t1Name) document.getElementById("t1-name").value = s.t1Name;
         if (s.t2Name) document.getElementById("t2-name").value = s.t2Name;
         if (s.overs) document.getElementById("match-overs").value = s.overs;
+        if (s.seriesName && document.getElementById("series-name")) {
+          document.getElementById("series-name").value = s.seriesName;
+        }
         if (s.t1TeamId) setupState.t1TeamId = s.t1TeamId;
         if (s.t2TeamId) setupState.t2TeamId = s.t2TeamId;
-        if (Array.isArray(s.t1Players) && s.t1Players.length > 0) setupState.t1Players = s.t1Players;
-        if (Array.isArray(s.t2Players) && s.t2Players.length > 0) setupState.t2Players = s.t2Players;
-        updateTossLabels();
+        if (Array.isArray(s.t1Players)) setupState.t1Players = s.t1Players;
+        if (Array.isArray(s.t2Players)) setupState.t2Players = s.t2Players;
+        document.getElementById("toss-t1").innerText = document.getElementById("t1-name").value.trim() || "Team A";
+        document.getElementById("toss-t2").innerText = document.getElementById("t2-name").value.trim() || "Team B";
         renderSetupPlayers();
         return true;
       } catch (e) { }
@@ -4807,14 +4814,16 @@
       } catch (e) { }
     }
 
-    // Initialize
+    // Initialize (load saved setup FIRST before rendering/saving!)
     if ("serviceWorker" in navigator && window.location.protocol !== "file:") {
       navigator.serviceWorker.register("/sw.js").catch(() => { });
     }
     if (typeof updatePinButtonUi === "function") updatePinButtonUi();
-    updateTossLabels();
-    renderSetupPlayers();
-    loadSetupLocal();
+    if (!loadSetupLocal()) {
+      document.getElementById("toss-t1").innerText = document.getElementById("t1-name").value.trim() || "Team A";
+      document.getElementById("toss-t2").innerText = document.getElementById("t2-name").value.trim() || "Team B";
+      renderSetupPlayers();
+    }
     checkBackendHealth().then(() => checkUrlWatchParam());
     loadSavedMatch();
   </script>

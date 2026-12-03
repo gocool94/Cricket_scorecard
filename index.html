@@ -2655,6 +2655,11 @@
           });
         });
 
+        // Sync to setupState & local storage
+        if (teamKey === "t1") setupState.t1Players = JSON.parse(JSON.stringify(team.players));
+        else setupState.t2Players = JSON.parse(JSON.stringify(team.players));
+        saveSetupLocal();
+
         // Sync updated team to backend
         if (backendOnline) {
           const teamId = teamKey === "t1" ? setupState.t1TeamId : setupState.t2TeamId;
@@ -2687,6 +2692,9 @@
         });
         document.getElementById("mid-add-name").value = "";
         renderMidMatchSquadList();
+        if (teamKey === "t1") setupState.t1Players = JSON.parse(JSON.stringify(team.players));
+        else setupState.t2Players = JSON.parse(JSON.stringify(team.players));
+        saveSetupLocal();
         if (backendOnline) {
           const teamId = teamKey === "t1" ? setupState.t1TeamId : setupState.t2TeamId;
           fetch("/api/teams", {
@@ -3962,22 +3970,38 @@
       function resetGame() {
         try {
           if (game.started && game.setup && game.setup.teams) {
-            const payload = {
-              t1Name: game.setup.teams.t1.name,
-              t2Name: game.setup.teams.t2.name,
-              overs: game.setup.overs,
-              t1TeamId: setupState.t1TeamId,
-              t2TeamId: setupState.t2TeamId,
-              t1Players: game.setup.teams.t1.players,
-              t2Players: game.setup.teams.t2.players,
-            };
-            localStorage.setItem(SETUP_STORAGE_KEY, JSON.stringify(payload));
-          } else {
-            saveSetupLocal();
+            setupState.t1Players = JSON.parse(JSON.stringify(game.setup.teams.t1.players || setupState.t1Players));
+            setupState.t2Players = JSON.parse(JSON.stringify(game.setup.teams.t2.players || setupState.t2Players));
+            document.getElementById("t1-name").value = game.setup.teams.t1.name || "Team A";
+            document.getElementById("t2-name").value = game.setup.teams.t2.name || "Team B";
+            document.getElementById("match-overs").value = game.setup.overs || 8;
           }
+          saveSetupLocal();
         } catch (e) {}
+
         localStorage.removeItem(STORAGE_KEY);
-        location.reload();
+        undoStack = [];
+        game.started = false;
+        game.id = null;
+        game.innings = [null, null, null];
+        game.status = {
+          currentInning: 1,
+          winner: null,
+          winnerDesc: "",
+          activeScorecardTab: 1,
+        };
+
+        // Reset UI screens cleanly without losing in-memory or saved team rosters
+        document.getElementById("winner-modal").classList.add("hidden");
+        document.getElementById("next-inning-btn").classList.add("hidden");
+        document.getElementById("header-add-player-btn").classList.add("hidden");
+        document.getElementById("game-screen").classList.add("hidden-screen");
+        document.getElementById("setup-screen").classList.remove("hidden-screen");
+
+        switchMainTab("match");
+        updateTossLabels();
+        renderSetupPlayers();
+        showToast("Ready for new match — teams & players preserved!");
       }
 
       function confirmReset() {

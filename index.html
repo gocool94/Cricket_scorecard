@@ -627,33 +627,79 @@
     </div>
   </div>
 
-  <!-- MODAL: Squad Manager (Add / Edit Players Mid-Match) -->
+  <!-- MODAL: Squad Manager (Add / Edit / Swap Players Mid-Match) -->
   <div id="add-player-modal"
-    class="fixed inset-0 z-[105] hidden flex items-center justify-center bg-black/85 backdrop-blur-md p-4">
-    <div class="max-w-md w-full max-h-[85vh] glass-dark rounded-2xl p-5 flex flex-col space-y-3 border border-white/15">
+    class="fixed inset-0 z-[105] hidden flex items-center justify-center bg-black/85 backdrop-blur-md p-3">
+    <div class="max-w-md w-full max-h-[88vh] glass-dark rounded-2xl p-4 flex flex-col space-y-3 border border-cyan-500/25">
       <div class="flex items-center justify-between border-b border-white/10 pb-2">
-        <h3 class="text-2xl font-[Teko] tracking-wider text-cyan-400 uppercase">
-          Manage Match Squads
-        </h3>
-        <button onclick="closeAddPlayerModal()" class="text-gray-400 hover:text-white text-lg">✕</button>
+        <div>
+          <h3 class="text-2xl font-[Teko] tracking-wider text-cyan-400 uppercase leading-none">
+            Edit Match Squads
+          </h3>
+          <p class="text-[11px] text-gray-400 mt-0.5">Change players, roles, photos, or active crease</p>
+        </div>
+        <button onclick="closeAddPlayerModal()" class="text-gray-400 hover:text-white text-lg px-2 py-1">✕</button>
       </div>
-      <div>
-        <label class="text-xs text-gray-400 uppercase font-bold block mb-1">Team</label>
-        <select id="mid-add-team" onchange="renderMidMatchSquadList()"
-          class="w-full bg-slate-800 border border-slate-700 text-white rounded-xl p-2.5 text-sm"></select>
+
+      <!-- Team Switcher Pills -->
+      <div class="grid grid-cols-2 gap-1.5 bg-slate-900/70 p-1 rounded-xl border border-white/10">
+        <button type="button" id="mid-team-tab-t1" onclick="selectMidMatchTeamTab('t1')"
+          class="py-2 px-2 rounded-lg text-xs font-bold truncate transition bg-cyan-500/20 text-cyan-300 border border-cyan-500/40">
+          Team 1
+        </button>
+        <button type="button" id="mid-team-tab-t2" onclick="selectMidMatchTeamTab('t2')"
+          class="py-2 px-2 rounded-lg text-xs font-bold truncate transition text-gray-400 hover:text-white">
+          Team 2
+        </button>
       </div>
+      <select id="mid-add-team" onchange="renderMidMatchSquadList()" class="hidden"></select>
+
+      <!-- Edit Team Name -->
+      <div class="flex items-center gap-2 bg-slate-900/60 border border-slate-700/80 rounded-xl px-3 py-2">
+        <span class="text-[10px] text-gray-400 uppercase font-bold shrink-0">Team Name</span>
+        <input type="text" id="mid-team-name-input" onchange="renameMidMatchTeam(this.value)"
+          class="flex-1 bg-transparent text-white text-sm font-bold focus:outline-none min-w-0"
+          placeholder="Enter team name..." />
+      </div>
+
+      <!-- Quick-Swap Active Crease / Bowler (Current Inning) -->
+      <div id="mid-active-crease-box" class="bg-slate-900/60 border border-emerald-500/20 rounded-xl p-2.5 space-y-2">
+        <div class="text-[10px] text-emerald-300 uppercase tracking-wider font-bold">
+          Quick Change Active Players (Current Inning)
+        </div>
+        <div class="grid grid-cols-3 gap-1.5">
+          <div>
+            <label class="text-[9px] text-gray-400 uppercase font-bold block mb-0.5">Striker *</label>
+            <select id="mid-swap-striker" onchange="changeMidMatchActivePlayer('striker', this.value)"
+              class="w-full bg-slate-800 border border-slate-700 text-white rounded-lg px-1.5 py-1.5 text-[11px] font-semibold"></select>
+          </div>
+          <div>
+            <label class="text-[9px] text-gray-400 uppercase font-bold block mb-0.5">Non-Striker</label>
+            <select id="mid-swap-nonstriker" onchange="changeMidMatchActivePlayer('nonStriker', this.value)"
+              class="w-full bg-slate-800 border border-slate-700 text-white rounded-lg px-1.5 py-1.5 text-[11px] font-semibold"></select>
+          </div>
+          <div>
+            <label class="text-[9px] text-gray-400 uppercase font-bold block mb-0.5">Bowler</label>
+            <select id="mid-swap-bowler" onchange="changeMidMatchActivePlayer('bowler', this.value)"
+              class="w-full bg-slate-800 border border-slate-700 text-white rounded-lg px-1.5 py-1.5 text-[11px] font-semibold"></select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Add New Player -->
       <div class="flex gap-2">
         <input type="text" id="mid-add-name" placeholder="Add new player name..."
           onkeydown="if(event.key==='Enter'){event.preventDefault();confirmAddPlayerMidMatch();}"
           class="flex-1 bg-slate-800 border border-slate-700 text-white rounded-xl p-2.5 text-sm focus:outline-none focus:border-cyan-500" />
         <button onclick="confirmAddPlayerMidMatch()"
-          class="px-4 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-bold uppercase">+
+          class="px-4 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-bold uppercase shrink-0">+
           Add</button>
       </div>
-      <div class="text-[10px] text-gray-400 uppercase tracking-wider font-bold pt-1">
-        Edit Existing Players (updates scorecard & Club DB)
+
+      <div class="text-[10px] text-gray-400 uppercase tracking-wider font-bold">
+        Squad Members (updates scorecard &amp; Club DB)
       </div>
-      <div id="mid-squad-list" class="flex-1 overflow-y-auto space-y-1.5 max-h-60 pr-1"></div>
+      <div id="mid-squad-list" class="flex-1 overflow-y-auto space-y-1.5 max-h-56 pr-1"></div>
       <button onclick="closeAddPlayerModal()"
         class="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-gray-200 text-xs font-bold uppercase">Done</button>
     </div>
@@ -1181,7 +1227,9 @@
               <div class="flex-1 min-w-0">
                 <div class="flex items-center gap-1.5 mb-1">
                   <div class="w-2 h-2 bg-green-500 rounded-full animate-pulse shrink-0" id="active-dot-1"></div>
-                  <div class="text-green-400 text-xs font-bold tracking-widest uppercase truncate" id="disp-t1-name">
+                  <div onclick="if(!isSpectatorMode) openAddPlayerModal(game.setup.battingFirstKey)"
+                    title="Tap to edit team members"
+                    class="text-green-400 text-xs font-bold tracking-widest uppercase truncate cursor-pointer hover:underline" id="disp-t1-name">
                     TEAM A
                   </div>
                 </div>
@@ -1216,7 +1264,9 @@
 
               <div class="flex-1 min-w-0 text-right">
                 <div class="flex items-center justify-end gap-1.5 mb-1">
-                  <div class="text-blue-400 text-xs font-bold tracking-widest uppercase truncate" id="disp-t2-name">
+                  <div onclick="if(!isSpectatorMode) openAddPlayerModal(game.setup.chasingKey)"
+                    title="Tap to edit team members"
+                    class="text-blue-400 text-xs font-bold tracking-widest uppercase truncate cursor-pointer hover:underline" id="disp-t2-name">
                     TEAM B
                   </div>
                   <div class="w-2 h-2 bg-blue-500 rounded-full opacity-50 shrink-0" id="active-dot-2"></div>
@@ -1286,8 +1336,8 @@
                     🎾 Bowler
                   </button>
                   <button onclick="openAddPlayerModal()" id="header-add-player-btn"
-                    class="text-[11px] px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-cyan-300 border border-slate-700 font-bold transition">
-                    👥
+                    class="text-[11px] px-2.5 py-1 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-300 border border-cyan-500/35 font-bold transition">
+                    👥 Squad
                   </button>
                 </div>
               </div>
@@ -2794,15 +2844,177 @@
       if (statsSection.classList.contains("hidden")) toggleStats();
     }
 
-    /* --- ADD / EDIT PLAYERS MID-MATCH --- */
-    function openAddPlayerModal() {
+    /* --- ADD / EDIT / SWAP PLAYERS MID-MATCH --- */
+    function syncMidMatchTeamToBackend(teamKey) {
+      const team = game.setup.teams[teamKey];
+      if (!team) return;
+      if (teamKey === "t1") {
+        setupState.t1Players = JSON.parse(JSON.stringify(team.players));
+        const t1Input = document.getElementById("t1-name");
+        if (t1Input) t1Input.value = team.name;
+      } else {
+        setupState.t2Players = JSON.parse(JSON.stringify(team.players));
+        const t2Input = document.getElementById("t2-name");
+        if (t2Input) t2Input.value = team.name;
+      }
+      saveSetupLocal();
+      if (backendOnline) {
+        const teamId = teamKey === "t1" ? setupState.t1TeamId : setupState.t2TeamId;
+        fetch("/api/teams", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ id: teamId, name: team.name, players: team.players }),
+        }).catch(() => { });
+      }
+    }
+
+    function openAddPlayerModal(preferredTeamKey) {
+      if (!game.started) return;
       const sel = document.getElementById("mid-add-team");
       sel.innerHTML = "";
       sel.add(new Option(game.setup.teams.t1.name, "t1"));
       sel.add(new Option(game.setup.teams.t2.name, "t2"));
+      const initialKey = preferredTeamKey === "t2" ? "t2" : (preferredTeamKey === "t1" ? "t1" : (getCurrentInning().battingTeamKey || "t1"));
+      sel.value = initialKey;
       document.getElementById("mid-add-name").value = "";
-      renderMidMatchSquadList();
+      selectMidMatchTeamTab(initialKey);
+      renderMidMatchActiveCreaseControls();
       document.getElementById("add-player-modal").classList.remove("hidden");
+    }
+
+    function selectMidMatchTeamTab(teamKey) {
+      const sel = document.getElementById("mid-add-team");
+      sel.value = teamKey;
+      const t1Btn = document.getElementById("mid-team-tab-t1");
+      const t2Btn = document.getElementById("mid-team-tab-t2");
+      if (t1Btn) {
+        t1Btn.innerText = game.setup.teams.t1.name;
+        t1Btn.className = teamKey === "t1"
+          ? "py-2 px-2 rounded-lg text-xs font-bold truncate transition bg-cyan-500/20 text-cyan-300 border border-cyan-500/40"
+          : "py-2 px-2 rounded-lg text-xs font-bold truncate transition text-gray-400 hover:text-white";
+      }
+      if (t2Btn) {
+        t2Btn.innerText = game.setup.teams.t2.name;
+        t2Btn.className = teamKey === "t2"
+          ? "py-2 px-2 rounded-lg text-xs font-bold truncate transition bg-cyan-500/20 text-cyan-300 border border-cyan-500/40"
+          : "py-2 px-2 rounded-lg text-xs font-bold truncate transition text-gray-400 hover:text-white";
+      }
+      const teamNameInput = document.getElementById("mid-team-name-input");
+      if (teamNameInput) teamNameInput.value = game.setup.teams[teamKey]?.name || "";
+      renderMidMatchSquadList();
+    }
+
+    function renameMidMatchTeam(newName) {
+      const clean = (newName || "").trim();
+      if (!clean) return;
+      const teamKey = document.getElementById("mid-add-team").value;
+      const team = game.setup.teams[teamKey];
+      if (!team || team.name === clean) return;
+      team.name = clean;
+      selectMidMatchTeamTab(teamKey);
+      syncMidMatchTeamToBackend(teamKey);
+      saveMatch();
+      render();
+      if (typeof renderScorecardSection === "function") renderScorecardSection();
+      showToast(`Team renamed to "${clean}"`);
+    }
+
+    function renderMidMatchActiveCreaseControls() {
+      const box = document.getElementById("mid-active-crease-box");
+      if (!box) return;
+      const curr = getCurrentInning();
+      if (!curr || game.status.winner) {
+        box.classList.add("hidden");
+        return;
+      }
+      box.classList.remove("hidden");
+      const batTeam = getTeam(curr.battingTeamKey);
+      const bowlTeam = getTeam(curr.bowlingTeamKey);
+
+      const sSel = document.getElementById("mid-swap-striker");
+      const nsSel = document.getElementById("mid-swap-nonstriker");
+      const bSel = document.getElementById("mid-swap-bowler");
+
+      const fillSelect = (sel, players, currentId, excludeId) => {
+        if (!sel) return;
+        sel.innerHTML = "";
+        players.forEach((p) => {
+          const st = curr.batters[p.id];
+          if (excludeId && p.id === excludeId) return;
+          if (st && st.isOut && p.id !== currentId) return;
+          const opt = new Option(p.name, p.id);
+          if (p.id === currentId) opt.selected = true;
+          sel.add(opt);
+        });
+      };
+
+      fillSelect(sSel, batTeam.players, curr.strikerId, curr.nonStrikerId);
+      fillSelect(nsSel, batTeam.players, curr.nonStrikerId, curr.strikerId);
+
+      if (bSel) {
+        bSel.innerHTML = "";
+        bowlTeam.players.forEach((p) => {
+          const opt = new Option(p.name, p.id);
+          if (p.id === curr.bowlerId) opt.selected = true;
+          bSel.add(opt);
+        });
+      }
+    }
+
+    function changeMidMatchActivePlayer(slot, playerId) {
+      const curr = getCurrentInning();
+      if (!curr || !playerId) return;
+      if (slot === "striker" || slot === "nonStriker") {
+        const batTeam = getTeam(curr.battingTeamKey);
+        const p = batTeam.players.find((x) => x.id === playerId);
+        if (!p) return;
+        if (!curr.batters[playerId]) {
+          curr.batters[playerId] = {
+            id: p.id,
+            name: p.name,
+            runs: 0,
+            balls: 0,
+            fours: 0,
+            sixes: 0,
+            isOut: false,
+            outText: "",
+            retiredHurt: false,
+          };
+          if (!curr.battingOrder.includes(playerId)) curr.battingOrder.push(playerId);
+        } else {
+          curr.batters[playerId].retiredHurt = false;
+        }
+        if (slot === "striker") curr.strikerId = playerId;
+        else curr.nonStrikerId = playerId;
+        showToast(`${slot === "striker" ? "Striker" : "Non-Striker"} changed to ${p.name}`);
+      } else if (slot === "bowler") {
+        const bowlTeam = getTeam(curr.bowlingTeamKey);
+        const p = bowlTeam.players.find((x) => x.id === playerId);
+        if (!p) return;
+        if (!curr.bowlers[playerId]) {
+          curr.bowlers[playerId] = { id: p.id, name: p.name, balls: 0, maidens: 0, runs: 0, wickets: 0 };
+          if (!curr.bowlingOrder.includes(playerId)) curr.bowlingOrder.push(playerId);
+        }
+        curr.bowlerId = playerId;
+        showToast(`Bowler changed to ${p.name}`);
+      }
+      renderMidMatchActiveCreaseControls();
+      saveMatch();
+      render();
+      if (typeof renderScorecardSection === "function") renderScorecardSection();
+    }
+
+    function hasPlayerMatchActivity(playerId) {
+      for (const innNum of [1, 2]) {
+        const inn = game.innings[innNum];
+        if (!inn) continue;
+        if (inn.strikerId === playerId || inn.nonStrikerId === playerId || inn.bowlerId === playerId) return true;
+        const bat = inn.batters[playerId];
+        if (bat && (bat.balls > 0 || bat.runs > 0 || bat.isOut)) return true;
+        const bowl = inn.bowlers[playerId];
+        if (bowl && (bowl.balls > 0 || bowl.runs > 0 || bowl.wickets > 0)) return true;
+      }
+      return false;
     }
 
     function renderMidMatchSquadList() {
@@ -2810,18 +3022,40 @@
       const team = game.setup.teams[teamKey];
       const container = document.getElementById("mid-squad-list");
       container.innerHTML = team.players
-        .map(
-          (p, idx) => `
-          <div class="flex items-center gap-2 bg-slate-800/70 border border-slate-700 rounded-xl px-2.5 py-1.5">
-            <span class="text-[11px] text-gray-400 w-5 text-center">${idx + 1}.</span>
+        .map((p, idx) => {
+          const avHtml = renderPlayerAvatarHtml(p.name, p.avatar || "", "w-7 h-7 text-[10px]");
+          const canRemove = team.players.length > 2 && !hasPlayerMatchActivity(p.id);
+          return `
+          <div class="flex items-center gap-1.5 bg-slate-800/75 border border-slate-700 rounded-xl px-2 py-1.5">
+            <span class="text-[11px] text-gray-400 w-4 text-center shrink-0">${idx + 1}</span>
+            <label class="cursor-pointer shrink-0 hover:scale-105 transition" title="Upload player photo">
+              ${avHtml}
+              <input type="file" accept="image/*" class="hidden" onchange="uploadMidMatchPlayerAvatar('${teamKey}', '${p.id}', this)" />
+            </label>
             <input
               type="text"
               value="${escapeHtml(p.name)}"
               onchange="renameMidMatchPlayer('${teamKey}', '${p.id}', this.value)"
-              class="flex-1 bg-transparent text-white text-xs focus:outline-none min-w-0"
+              class="flex-1 bg-transparent text-white text-xs font-medium focus:outline-none min-w-0"
             />
-          </div>`
-        )
+            <select onchange="updateMidMatchPlayerMeta('${teamKey}', '${p.id}', 'role', this.value)"
+              class="bg-slate-900 border border-slate-700 text-[10px] text-cyan-300 rounded-md px-1 py-0.5 font-bold">
+              <option value="BAT" ${p.role === "BAT" ? "selected" : ""}>BAT</option>
+              <option value="BOWL" ${p.role === "BOWL" ? "selected" : ""}>BOWL</option>
+              <option value="AR" ${(p.role || "AR") === "AR" ? "selected" : ""}>AR</option>
+              <option value="WK" ${p.role === "WK" ? "selected" : ""}>WK</option>
+            </select>
+            <button type="button" onclick="toggleMidMatchCaptain('${teamKey}', '${p.id}')"
+              class="px-1.5 py-0.5 rounded text-[10px] font-bold border ${p.isCaptain ? "bg-yellow-500/20 text-yellow-300 border-yellow-500/50" : "bg-slate-900 text-gray-500 border-slate-700"}">
+              C
+            </button>
+            <button type="button" onclick="removeMidMatchPlayer('${teamKey}', '${p.id}')"
+              title="${canRemove ? "Remove player" : "Cannot remove player who already batted/bowled"}"
+              class="px-1.5 py-0.5 rounded text-xs font-bold ${canRemove ? "text-red-400 hover:bg-red-500/15" : "text-gray-600 cursor-not-allowed"}">
+              ✕
+            </button>
+          </div>`;
+        })
         .join("");
       if (typeof renderSeriesPointsTable === "function") {
         renderSeriesPointsTable(matches, "series-points-container");
@@ -2845,24 +3079,80 @@
         });
       });
 
-      // Sync to setupState & local storage
-      if (teamKey === "t1") setupState.t1Players = JSON.parse(JSON.stringify(team.players));
-      else setupState.t2Players = JSON.parse(JSON.stringify(team.players));
-      saveSetupLocal();
-
-      // Sync updated team to backend
-      if (backendOnline) {
-        const teamId = teamKey === "t1" ? setupState.t1TeamId : setupState.t2TeamId;
-        fetch("/api/teams", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ id: teamId, name: team.name, players: team.players }),
-        }).catch(() => { });
-      }
-
+      syncMidMatchTeamToBackend(teamKey);
+      renderMidMatchActiveCreaseControls();
+      renderMidMatchSquadList();
       saveMatch();
       render();
+      if (typeof renderScorecardSection === "function") renderScorecardSection();
       showToast(`Updated player to "${clean}"`);
+    }
+
+    function updateMidMatchPlayerMeta(teamKey, playerId, field, value) {
+      const team = game.setup.teams[teamKey];
+      const player = team.players.find((p) => p.id === playerId);
+      if (!player) return;
+      player[field] = value;
+      syncMidMatchTeamToBackend(teamKey);
+      saveMatch();
+      showToast(`Updated ${player.name}'s ${field}`);
+    }
+
+    function toggleMidMatchCaptain(teamKey, playerId) {
+      const team = game.setup.teams[teamKey];
+      team.players.forEach((p) => {
+        p.isCaptain = p.id === playerId ? !p.isCaptain : false;
+      });
+      syncMidMatchTeamToBackend(teamKey);
+      renderMidMatchSquadList();
+      saveMatch();
+    }
+
+    async function uploadMidMatchPlayerAvatar(teamKey, playerId, input) {
+      const file = input?.files?.[0];
+      if (!file || typeof compressImageToAvatar !== "function") return;
+      try {
+        const dataUrl = await compressImageToAvatar(file);
+        const team = game.setup.teams[teamKey];
+        const player = team.players.find((p) => p.id === playerId);
+        if (!player) return;
+        player.avatar = dataUrl;
+        syncMidMatchTeamToBackend(teamKey);
+        renderMidMatchSquadList();
+        saveMatch();
+        render();
+        showToast(`Updated photo for ${player.name}`);
+      } catch (e) {
+        showToast("Could not process image");
+      }
+    }
+
+    function removeMidMatchPlayer(teamKey, playerId) {
+      const team = game.setup.teams[teamKey];
+      if (team.players.length <= 2) {
+        showToast("Each team must have at least 2 players");
+        return;
+      }
+      if (hasPlayerMatchActivity(playerId)) {
+        showToast("Already batted/bowled — rename instead of removing");
+        return;
+      }
+      team.players = team.players.filter((p) => p.id !== playerId);
+      [1, 2].forEach((innNum) => {
+        const inn = game.innings[innNum];
+        if (!inn) return;
+        delete inn.batters[playerId];
+        delete inn.bowlers[playerId];
+        inn.battingOrder = inn.battingOrder.filter((id) => id !== playerId);
+        inn.bowlingOrder = inn.bowlingOrder.filter((id) => id !== playerId);
+      });
+      syncMidMatchTeamToBackend(teamKey);
+      renderMidMatchActiveCreaseControls();
+      renderMidMatchSquadList();
+      saveMatch();
+      render();
+      if (typeof renderScorecardSection === "function") renderScorecardSection();
+      showToast("Removed player from squad");
     }
 
     function closeAddPlayerModal() {
@@ -2879,20 +3169,12 @@
         name,
         role: "AR",
         isCaptain: false,
+        avatar: "",
       });
       document.getElementById("mid-add-name").value = "";
+      syncMidMatchTeamToBackend(teamKey);
+      renderMidMatchActiveCreaseControls();
       renderMidMatchSquadList();
-      if (teamKey === "t1") setupState.t1Players = JSON.parse(JSON.stringify(team.players));
-      else setupState.t2Players = JSON.parse(JSON.stringify(team.players));
-      saveSetupLocal();
-      if (backendOnline) {
-        const teamId = teamKey === "t1" ? setupState.t1TeamId : setupState.t2TeamId;
-        fetch("/api/teams", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ id: teamId, name: team.name, players: team.players }),
-        }).catch(() => { });
-      }
       saveMatch();
       render();
       showToast(`Added "${name}" to ${team.name}`);
@@ -2909,6 +3191,8 @@
       const inn2 = game.innings[2];
       const curr = getCurrentInning();
 
+      document.getElementById("disp-t1-name").innerText = getTeam(game.setup.battingFirstKey).name;
+      document.getElementById("disp-t2-name").innerText = getTeam(game.setup.chasingKey).name;
       document.getElementById("disp-t1-score").innerText = `${inn1.runs}/${inn1.wickets}`;
       document.getElementById("disp-t2-score").innerText = `${inn2.runs}/${inn2.wickets}`;
       document.getElementById("t1-overs").innerText = formatOvers(inn1.balls);

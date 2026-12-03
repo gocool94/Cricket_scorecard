@@ -923,7 +923,7 @@
             🔊
           </button>
           <button
-            onclick="openClubHub('leaderboard')"
+            onclick="openStatsTabOrModal()"
             class="text-xs bg-yellow-500/15 text-yellow-300 px-2.5 py-1 rounded border border-yellow-500/30 hover:bg-yellow-500/25 transition font-bold"
           >
             📊 STATS
@@ -1167,6 +1167,42 @@
 
       <!-- Game Screen -->
       <div id="game-screen" class="hidden-screen flex flex-col">
+        <!-- Top-Level Separate Tabs -->
+        <div class="px-3 md:px-4 pt-3">
+          <div class="grid grid-cols-4 gap-1.5 glass-dark p-1.5 rounded-2xl border border-white/10">
+            <button
+              onclick="switchMainTab('match')"
+              id="main-tab-match"
+              class="tab-btn active py-2 rounded-xl text-[11px] md:text-xs font-bold uppercase tracking-wider"
+            >
+              🏏 Match
+            </button>
+            <button
+              onclick="switchMainTab('scorecard')"
+              id="main-tab-scorecard"
+              class="tab-btn py-2 rounded-xl text-[11px] md:text-xs font-bold uppercase tracking-wider"
+            >
+              📋 Scorecard
+            </button>
+            <button
+              onclick="switchMainTab('playerstats')"
+              id="main-tab-playerstats"
+              class="tab-btn py-2 rounded-xl text-[11px] md:text-xs font-bold uppercase tracking-wider"
+            >
+              📊 Player Stats
+            </button>
+            <button
+              onclick="openClubHub('teams')"
+              id="main-tab-club"
+              class="tab-btn py-2 rounded-xl text-[11px] md:text-xs font-bold uppercase tracking-wider"
+            >
+              👥 Club
+            </button>
+          </div>
+        </div>
+
+        <!-- TAB 1: LIVE MATCH -->
+        <div id="main-panel-match" class="flex flex-col flex-1">
         <!-- Score Panel -->
         <div class="p-3 md:p-4 score-panel">
           <div class="glass-dark rounded-2xl p-4 md:p-5 relative overflow-hidden">
@@ -1476,14 +1512,74 @@
             </button>
           </div>
 
-          <!-- View Stats Button -->
+          <!-- View Scorecard Shortcut -->
           <button
-            onclick="toggleStats()"
+            onclick="switchMainTab('scorecard')"
             id="view-stats-btn"
             class="w-full py-3 rounded-xl border border-white/10 text-gray-400 hover:text-white hover:bg-white/5 transition text-sm uppercase tracking-wider mt-4"
           >
-            View Full Scorecard ▼
+            Open Full Scorecard →
           </button>
+        </div>
+        </div> <!-- END TAB 1: LIVE MATCH -->
+
+        <!-- TAB 2: FULL SCORECARD -->
+        <div id="main-panel-scorecard" class="hidden p-3 md:p-4 space-y-5">
+        </div>
+
+        <!-- TAB 3: DEDICATED PLAYER STATS TAB -->
+        <div id="main-panel-playerstats" class="hidden p-3 md:p-4 space-y-4">
+          <div class="glass-dark rounded-2xl p-4 space-y-3 border border-white/10">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 class="text-2xl font-[Teko] tracking-wider text-yellow-400 uppercase leading-none">
+                  Player Stats & Rankings
+                </h3>
+                <p id="inline-stats-subtitle" class="text-[11px] text-gray-400">
+                  Most Runs · Most Wickets · Highest Scores
+                </p>
+              </div>
+              <input
+                type="text"
+                id="inline-lb-search"
+                oninput="renderInlinePlayerStats()"
+                placeholder="Search player..."
+                class="bg-slate-800/80 border border-slate-700 text-white text-xs px-3 py-1.5 rounded-lg focus:outline-none focus:border-yellow-400"
+              />
+            </div>
+
+            <!-- Top 3 Spotlight Cards -->
+            <div id="inline-lb-cap-cards" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5"></div>
+
+            <!-- Ranking Sub-Tabs -->
+            <div class="flex flex-wrap gap-1.5">
+              <button
+                onclick="switchInlineStatsType('runs')"
+                id="inline-lb-type-runs"
+                class="tab-btn active px-3 py-1.5 rounded-lg text-xs font-bold"
+              >
+                🔥 Most Runs
+              </button>
+              <button
+                onclick="switchInlineStatsType('wickets')"
+                id="inline-lb-type-wickets"
+                class="tab-btn px-3 py-1.5 rounded-lg text-xs font-bold"
+              >
+                🎯 Most Wickets
+              </button>
+              <button
+                onclick="switchInlineStatsType('highscore')"
+                id="inline-lb-type-highscore"
+                class="tab-btn px-3 py-1.5 rounded-lg text-xs font-bold"
+              >
+                💥 Highest Scores
+              </button>
+            </div>
+
+            <div class="glass-card rounded-xl p-3 overflow-x-auto">
+              <table class="w-full scorecard-table" id="inline-lb-table"></table>
+            </div>
+          </div>
         </div>
       </div>
     </div>
@@ -3068,19 +3164,6 @@
         }
       }
 
-      function toggleStats() {
-        const statsSection = document.getElementById("stats-section");
-        const statsBtn = document.getElementById("view-stats-btn");
-        if (statsSection.classList.contains("hidden")) {
-          statsSection.classList.remove("hidden");
-          statsBtn.innerHTML = "Hide Scorecard ▲";
-          statsSection.scrollIntoView({ behavior: "smooth", block: "start" });
-        } else {
-          statsSection.classList.add("hidden");
-          statsBtn.innerHTML = "View Full Scorecard ▼";
-        }
-      }
-
       let backendOnline = false;
       let savedTeamsCache = [];
       let leaderboardCache = { batting: [], bowling: [], totalMatches: 0 };
@@ -3174,7 +3257,7 @@
               sel.add(new Option(`${t.name} (${t.players.length})`, t.id));
             });
           }
-          if (autoApplyLastSetup && !game.started && savedTeamsCache.length > 0) {
+          if (autoApplyLastSetup && !game.started && savedTeamsCache.length > 0 && !localStorage.getItem(SETUP_STORAGE_KEY)) {
             const last = data.lastSetup;
             const t1Team = (last && last.t1TeamId && savedTeamsCache.find((t) => t.id === last.t1TeamId)) || savedTeamsCache[0];
             const t2Team = (last && last.t2TeamId && savedTeamsCache.find((t) => t.id === last.t2TeamId)) || savedTeamsCache[1];
@@ -3713,7 +3796,186 @@
         return false;
       }
 
+      function openStatsTabOrModal() {
+        if (game.started && !document.getElementById("game-screen").classList.contains("hidden-screen")) {
+          switchMainTab("playerstats");
+        } else {
+          openClubHub("leaderboard");
+        }
+      }
+
+      let currentMainTab = "match";
+      let inlineStatsType = "runs";
+
+      function switchMainTab(tab) {
+        currentMainTab = tab;
+        ["match", "scorecard", "playerstats"].forEach((t) => {
+          const btn = document.getElementById(`main-tab-${t}`);
+          const panel = document.getElementById(`main-panel-${t}`);
+          if (btn) btn.classList.toggle("active", t === tab);
+          if (panel) panel.classList.toggle("hidden", t !== tab);
+        });
+
+        // Move #stats-section into #main-panel-scorecard when scorecard tab is active
+        const statsSection = document.getElementById("stats-section");
+        const scPanel = document.getElementById("main-panel-scorecard");
+        if (tab === "scorecard" && statsSection && scPanel) {
+          statsSection.classList.remove("hidden");
+          if (statsSection.parentElement !== scPanel) {
+            scPanel.appendChild(statsSection);
+          }
+          renderScorecardSection();
+        } else if (tab === "playerstats") {
+          loadInlinePlayerStats();
+        }
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+
+      function toggleStats() {
+        if (game.started) {
+          switchMainTab(currentMainTab === "scorecard" ? "match" : "scorecard");
+        }
+      }
+
+      async function loadInlinePlayerStats() {
+        if (!backendOnline) {
+          leaderboardCache = buildLiveMatchLeaderboard();
+          document.getElementById("inline-stats-subtitle").innerText = "Current Match Player Stats (Most Runs · Most Wickets · Highest Scores)";
+          renderInlinePlayerStats();
+          return;
+        }
+        try {
+          const res = await fetch("/api/leaderboard");
+          const data = await res.json();
+          if ((data.totalMatches || 0) === 0 && game.started) {
+            leaderboardCache = buildLiveMatchLeaderboard();
+            document.getElementById("inline-stats-subtitle").innerText = "Live Match Player Stats";
+          } else {
+            leaderboardCache = data;
+            document.getElementById("inline-stats-subtitle").innerText =
+              `Club Stats across ${leaderboardCache.totalMatches || 0} match${leaderboardCache.totalMatches === 1 ? "" : "es"}`;
+          }
+        } catch (e) {
+          leaderboardCache = buildLiveMatchLeaderboard();
+        }
+        renderInlinePlayerStats();
+      }
+
+      function switchInlineStatsType(type) {
+        inlineStatsType = type;
+        ["runs", "wickets", "highscore"].forEach((t) => {
+          const btn = document.getElementById(`inline-lb-type-${t}`);
+          if (!btn) return;
+          btn.classList.remove("active", "active-blue");
+          if (t === type) btn.classList.add(t === "wickets" ? "active-blue" : "active");
+        });
+        renderInlinePlayerStats();
+      }
+
+      function renderInlinePlayerStats() {
+        const q = (document.getElementById("inline-lb-search").value || "").trim().toLowerCase();
+        const table = document.getElementById("inline-lb-table");
+        const capDiv = document.getElementById("inline-lb-cap-cards");
+
+        const topBat = leaderboardCache.batting && leaderboardCache.batting[0];
+        const topBowl = leaderboardCache.bowling && leaderboardCache.bowling[0];
+        const topHs = [...(leaderboardCache.batting || [])].sort((a, b) => (b.highScore || 0) - (a.highScore || 0))[0];
+
+        capDiv.innerHTML = `
+          <div onclick="${topBat ? `openPlayerProfile('${escapeJsArg(topBat.name)}')` : ""}" class="cursor-pointer rounded-xl p-3 bg-gradient-to-br from-orange-500/20 to-amber-600/10 border border-orange-500/40 hover:border-orange-400 transition">
+            <div class="text-[10px] uppercase tracking-wider text-orange-300 font-bold">🔥 Most Runs</div>
+            ${topBat ? `<div class="text-sm font-bold text-white truncate mt-0.5">${escapeHtml(topBat.name)}</div><div class="text-xs text-orange-200 font-mono">${topBat.runs} Runs · SR ${topBat.sr}</div>` : '<div class="text-xs text-gray-500 mt-1">No runs yet</div>'}
+          </div>
+          <div onclick="${topBowl ? `openPlayerProfile('${escapeJsArg(topBowl.name)}')` : ""}" class="cursor-pointer rounded-xl p-3 bg-gradient-to-br from-purple-500/20 to-fuchsia-600/10 border border-purple-500/40 hover:border-purple-400 transition">
+            <div class="text-[10px] uppercase tracking-wider text-purple-300 font-bold">🎯 Most Wickets</div>
+            ${topBowl ? `<div class="text-sm font-bold text-white truncate mt-0.5">${escapeHtml(topBowl.name)}</div><div class="text-xs text-purple-200 font-mono">${topBowl.wickets} Wkts · ECO ${topBowl.eco}</div>` : '<div class="text-xs text-gray-500 mt-1">No wickets yet</div>'}
+          </div>
+          <div onclick="${topHs ? `openPlayerProfile('${escapeJsArg(topHs.name)}')` : ""}" class="cursor-pointer rounded-xl p-3 bg-gradient-to-br from-cyan-500/20 to-blue-600/10 border border-cyan-500/40 hover:border-cyan-400 transition">
+            <div class="text-[10px] uppercase tracking-wider text-cyan-300 font-bold">💥 Highest Score</div>
+            ${topHs ? `<div class="text-sm font-bold text-white truncate mt-0.5">${escapeHtml(topHs.name)}</div><div class="text-xs text-cyan-200 font-mono">${topHs.hsDisplay} · ${topHs.fours}×4 ${topHs.sixes}×6</div>` : '<div class="text-xs text-gray-500 mt-1">No scores yet</div>'}
+          </div>
+        `;
+
+        if (inlineStatsType === "runs" || inlineStatsType === "highscore") {
+          const base = [...(leaderboardCache.batting || [])];
+          if (inlineStatsType === "highscore") {
+            base.sort((a, b) => (b.highScore || 0) - (a.highScore || 0) || parseFloat(b.sr) - parseFloat(a.sr));
+          } else {
+            base.sort((a, b) => b.runs - a.runs || parseFloat(b.sr) - parseFloat(a.sr));
+          }
+          const rows = base.filter((r) => !q || r.name.toLowerCase().includes(q));
+          if (rows.length === 0) {
+            table.innerHTML = '<tbody><tr><td class="text-center text-gray-500 text-xs py-6">Score some runs to see player rankings!</td></tr></tbody>';
+            return;
+          }
+          table.innerHTML = `
+            <thead><tr><th># Player</th><th>M</th><th>R</th><th>HS</th><th>SR</th><th>4s/6s</th><th>50s</th></tr></thead>
+            <tbody>
+              ${rows
+                .map(
+                  (r, i) => `
+                <tr>
+                  <td>
+                    <button onclick="openPlayerProfile('${escapeJsArg(r.name)}')" class="font-bold text-white hover:text-cyan-300 hover:underline text-left">${i + 1}. ${escapeHtml(r.name)}</button>
+                    <div class="text-[10px] text-gray-400">${escapeHtml(r.team)}</div>
+                  </td>
+                  <td class="text-gray-300">${r.matches}</td>
+                  <td class="font-bold ${inlineStatsType === "runs" ? "text-green-400" : "text-white"}">${r.runs}</td>
+                  <td class="font-bold ${inlineStatsType === "highscore" ? "text-cyan-300" : "text-white"}">${r.hsDisplay}</td>
+                  <td class="text-gray-300">${r.sr}</td>
+                  <td class="text-blue-300">${r.fours}/${r.sixes}</td>
+                  <td class="text-yellow-300">${r.fifties + r.hundreds}</td>
+                </tr>`
+                )
+                .join("")}
+            </tbody>`;
+        } else {
+          const rows = (leaderboardCache.bowling || []).filter((r) => !q || r.name.toLowerCase().includes(q));
+          if (rows.length === 0) {
+            table.innerHTML = '<tbody><tr><td class="text-center text-gray-500 text-xs py-6">No bowling stats recorded yet.</td></tr></tbody>';
+            return;
+          }
+          table.innerHTML = `
+            <thead><tr><th># Bowler</th><th>M</th><th>O</th><th>W</th><th>R</th><th>ECO</th><th>Best</th></tr></thead>
+            <tbody>
+              ${rows
+                .map(
+                  (r, i) => `
+                <tr>
+                  <td>
+                    <button onclick="openPlayerProfile('${escapeJsArg(r.name)}')" class="font-bold text-white hover:text-cyan-300 hover:underline text-left">${i + 1}. ${escapeHtml(r.name)}</button>
+                    <div class="text-[10px] text-gray-400">${escapeHtml(r.team)}</div>
+                  </td>
+                  <td class="text-gray-300">${r.matches}</td>
+                  <td class="text-gray-300">${r.overs}</td>
+                  <td class="font-bold text-red-400">${r.wickets}</td>
+                  <td class="text-white">${r.runs}</td>
+                  <td class="text-gray-300">${r.eco}</td>
+                  <td class="text-yellow-300">${r.bestDisplay}</td>
+                </tr>`
+                )
+                .join("")}
+            </tbody>`;
+        }
+      }
+
       function resetGame() {
+        try {
+          if (game.started && game.setup && game.setup.teams) {
+            const payload = {
+              t1Name: game.setup.teams.t1.name,
+              t2Name: game.setup.teams.t2.name,
+              overs: game.setup.overs,
+              t1TeamId: setupState.t1TeamId,
+              t2TeamId: setupState.t2TeamId,
+              t1Players: game.setup.teams.t1.players,
+              t2Players: game.setup.teams.t2.players,
+            };
+            localStorage.setItem(SETUP_STORAGE_KEY, JSON.stringify(payload));
+          } else {
+            saveSetupLocal();
+          }
+        } catch (e) {}
         localStorage.removeItem(STORAGE_KEY);
         location.reload();
       }

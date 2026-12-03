@@ -757,6 +757,53 @@
 
         <!-- Match History Panel -->
         <div id="hub-panel-matches" class="hidden flex-1 overflow-y-auto space-y-2.5 pr-1"></div>
+
+        <!-- Club Hub Footer: Backup & Restore -->
+        <div class="mt-3 pt-3 border-t border-white/10 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+          <span class="text-gray-400">Club Database Backup</span>
+          <div class="flex gap-2">
+            <a
+              href="/api/backup"
+              download="club-db-backup.json"
+              class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-cyan-300 border border-slate-700 transition"
+            >
+              ⬇ Backup JSON
+            </a>
+            <label class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700 transition cursor-pointer">
+              ⬆ Restore JSON
+              <input type="file" accept=".json" onchange="restoreBackupFile(this)" class="hidden" />
+            </label>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- MODAL: Individual Player Stats Page -->
+    <div
+      id="player-profile-modal"
+      class="fixed inset-0 z-[125] hidden flex items-center justify-center bg-black/92 backdrop-blur-xl p-3 md:p-6"
+    >
+      <div class="max-w-xl w-full max-h-[92vh] glass-dark rounded-2xl p-4 md:p-6 flex flex-col border border-cyan-500/25 overflow-hidden">
+        <!-- Top Bar -->
+        <div class="flex items-center justify-between border-b border-white/10 pb-3 mb-4">
+          <button
+            onclick="closePlayerProfile()"
+            class="text-xs px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-gray-200 font-bold"
+          >
+            ← Back
+          </button>
+          <span class="text-xs uppercase tracking-widest text-cyan-400 font-bold">Player Career Profile</span>
+          <button
+            onclick="sharePlayerProfile()"
+            class="text-xs px-3 py-1.5 rounded-lg bg-cyan-600/25 border border-cyan-500/40 text-cyan-300 font-bold hover:bg-cyan-600/40"
+          >
+            📋 Share
+          </button>
+        </div>
+
+        <div id="player-profile-body" class="flex-1 overflow-y-auto space-y-4 pr-1">
+          <div class="text-center text-gray-400 text-xs py-10">Loading player stats...</div>
+        </div>
       </div>
     </div>
 
@@ -830,6 +877,14 @@
           </span>
         </div>
         <div class="flex gap-1.5 md:gap-2">
+          <button
+            onclick="toggleSound()"
+            id="sound-toggle-btn"
+            class="text-xs bg-gray-800 px-2 py-1 rounded border border-gray-700 hover:border-green-400 transition"
+            title="Toggle sound effects"
+          >
+            🔊
+          </button>
           <button
             onclick="openClubHub('leaderboard')"
             class="text-xs bg-yellow-500/15 text-yellow-300 px-2.5 py-1 rounded border border-yellow-500/30 hover:bg-yellow-500/25 transition font-bold"
@@ -1147,8 +1202,8 @@
                 <div class="text-2xl font-[Teko] font-bold leading-tight" id="main-crr">0.0</div>
               </div>
               <div>
-                <div class="text-[10px] text-gray-400 uppercase tracking-wider">RRR</div>
-                <div class="text-2xl font-[Teko] font-bold leading-tight text-yellow-300" id="main-rrr">0.0</div>
+                <div class="text-[10px] text-gray-400 uppercase tracking-wider" id="main-rrr-label">PROJ SCORE</div>
+                <div class="text-2xl font-[Teko] font-bold leading-tight text-yellow-300" id="main-rrr">-</div>
               </div>
             </div>
 
@@ -2533,10 +2588,13 @@
           document.getElementById("eq-runs").innerText = needed;
           document.getElementById("eq-balls").innerText = ballsLeft;
           document.getElementById("target-score").innerText = target;
+          document.getElementById("main-rrr-label").innerText = "RRR";
           document.getElementById("main-rrr").innerText =
             ballsLeft > 0 ? ((needed / ballsLeft) * 6).toFixed(2) : "0.00";
         } else {
-          document.getElementById("main-rrr").innerText = "-";
+          document.getElementById("main-rrr-label").innerText = "PROJ SCORE";
+          const proj = curr.balls > 0 ? Math.round((curr.runs / curr.balls) * (game.setup.overs * 6)) : 0;
+          document.getElementById("main-rrr").innerText = curr.balls > 0 ? proj : "-";
         }
 
         // Live Crease Batters
@@ -2545,13 +2603,14 @@
 
         // Live Bowler
         const b = curr.bowlers[curr.bowlerId];
+        const bowlerEl = document.getElementById("live-bowler-name");
         if (b) {
-          document.getElementById("live-bowler-name").innerText = `🎾 ${b.name}`;
+          bowlerEl.innerHTML = `🎾 <button onclick="openPlayerProfile('${escapeJsArg(b.name)}')" class="hover:underline text-left">${escapeHtml(b.name)}</button>`;
           document.getElementById("live-bowler-figs").innerText = `${formatOvers(b.balls)}-${b.maidens}-${b.runs}-${b.wickets}`;
           const eco = b.balls > 0 ? ((b.runs / b.balls) * 6).toFixed(2) : "0.00";
           document.getElementById("live-bowler-eco").innerText = `(ECO ${eco})`;
         } else {
-          document.getElementById("live-bowler-name").innerText = "🎾 Bowler: -";
+          bowlerEl.innerText = "🎾 Bowler: -";
           document.getElementById("live-bowler-figs").innerText = "0.0-0-0-0";
           document.getElementById("live-bowler-eco").innerText = "";
         }
@@ -2592,7 +2651,11 @@
         }
         const sr = batter.balls > 0 ? ((batter.runs / batter.balls) * 100).toFixed(1) : "0.0";
         el.innerHTML = `
-          <div class="col-span-5 truncate">${escapeHtml(batter.name)}${isStriker ? " *" : ""}</div>
+          <div class="col-span-5 truncate">
+            <button onclick="openPlayerProfile('${escapeJsArg(batter.name)}')" class="hover:underline text-left truncate max-w-full">
+              ${escapeHtml(batter.name)}${isStriker ? " *" : ""}
+            </button>
+          </div>
           <div class="col-span-2 text-right">${batter.runs} (${batter.balls})</div>
           <div class="col-span-1 text-right">${batter.fours}</div>
           <div class="col-span-1 text-right">${batter.sixes}</div>
@@ -2643,7 +2706,9 @@
               return `
                 <tr class="${isCrease ? "bg-white/5" : ""}">
                   <td>
-                    <div class="font-bold text-white">${escapeHtml(b.name)}</div>
+                    <button onclick="openPlayerProfile('${escapeJsArg(b.name)}')" class="font-bold text-white hover:text-cyan-300 hover:underline text-left">
+                      ${escapeHtml(b.name)}
+                    </button>
                     <div>${statusText}</div>
                   </td>
                   <td class="font-bold text-white">${b.runs}</td>
@@ -2680,7 +2745,9 @@
               return `
                 <tr class="${pid === inn.bowlerId ? "bg-white/5" : ""}">
                   <td>
-                    <div class="font-bold text-white">${escapeHtml(bw.name)}${pid === inn.bowlerId ? " *" : ""}</div>
+                    <button onclick="openPlayerProfile('${escapeJsArg(bw.name)}')" class="font-bold text-white hover:text-cyan-300 hover:underline text-left">
+                      ${escapeHtml(bw.name)}${pid === inn.bowlerId ? " *" : ""}
+                    </button>
                     ${bw.wides || bw.noBalls ? `<div class="text-[10px] text-orange-300">WD ${bw.wides} · NB ${bw.noBalls}</div>` : ""}
                   </td>
                   <td class="text-gray-300">${formatOvers(bw.balls)}</td>
@@ -2797,6 +2864,14 @@
       }
 
       /* --- UTILITIES, AUDIO & PERSISTENCE --- */
+      let soundEnabled = true;
+      function toggleSound() {
+        soundEnabled = !soundEnabled;
+        const btn = document.getElementById("sound-toggle-btn");
+        if (btn) btn.innerText = soundEnabled ? "🔊" : "🔇";
+        showToast(soundEnabled ? "Sound On" : "Sound Muted");
+      }
+
       function escapeHtml(str) {
         return String(str || "")
           .replace(/&/g, "&amp;")
@@ -2805,7 +2880,12 @@
           .replace(/"/g, "&quot;");
       }
 
+      function escapeJsArg(str) {
+        return String(str || "").replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+      }
+
       function playSound(key) {
+        if (!soundEnabled) return;
         if (sounds[key]) {
           sounds[key].currentTime = 0;
           sounds[key].play().catch(() => {});
@@ -3130,7 +3210,7 @@
               ${t.players
                 .map(
                   (p) =>
-                    `<span class="text-[10px] px-2 py-0.5 rounded-full bg-slate-800 border border-slate-700 text-gray-300">${escapeHtml(p.name)}${p.isCaptain ? " (C)" : ""}</span>`
+                    `<button onclick="openPlayerProfile('${escapeJsArg(p.name)}')" class="text-[10px] px-2 py-0.5 rounded-full bg-slate-800 hover:bg-cyan-900/40 hover:border-cyan-400/50 border border-slate-700 text-gray-200 transition">${escapeHtml(p.name)}${p.isCaptain ? " (C)" : ""}</button>`
                 )
                 .join("")}
             </div>
@@ -3233,7 +3313,7 @@
                   (r, i) => `
                 <tr>
                   <td>
-                    <div class="font-bold text-white">${i + 1}. ${escapeHtml(r.name)}</div>
+                    <button onclick="openPlayerProfile('${escapeJsArg(r.name)}')" class="font-bold text-white hover:text-cyan-300 hover:underline text-left">${i + 1}. ${escapeHtml(r.name)}</button>
                     <div class="text-[10px] text-gray-400">${escapeHtml(r.team)}</div>
                   </td>
                   <td class="text-gray-300">${r.matches}</td>
@@ -3272,7 +3352,7 @@
                   (r, i) => `
                 <tr>
                   <td>
-                    <div class="font-bold text-white">${i + 1}. ${escapeHtml(r.name)}</div>
+                    <button onclick="openPlayerProfile('${escapeJsArg(r.name)}')" class="font-bold text-white hover:text-cyan-300 hover:underline text-left">${i + 1}. ${escapeHtml(r.name)}</button>
                     <div class="text-[10px] text-gray-400">${escapeHtml(r.team)}</div>
                   </td>
                   <td class="text-gray-300">${r.matches}</td>
@@ -3415,6 +3495,232 @@
           alert("Full scorecard copied to clipboard!");
         });
       }
+
+      /* --- INDIVIDUAL PLAYER PROFILE PAGE --- */
+      let activePlayerProfile = null;
+
+      async function openPlayerProfile(playerName) {
+        if (!playerName) return;
+        const modal = document.getElementById("player-profile-modal");
+        const body = document.getElementById("player-profile-body");
+        modal.classList.remove("hidden");
+        body.innerHTML = '<div class="text-center text-gray-400 text-xs py-10">Loading player stats...</div>';
+
+        try {
+          let profile = null;
+          if (backendOnline) {
+            const res = await fetch(`/api/player?name=${encodeURIComponent(playerName)}`);
+            if (res.ok) {
+              const data = await res.json();
+              profile = data.profile;
+            }
+          }
+          if (!profile) {
+            profile = buildLocalPlayerProfile(playerName);
+          }
+          activePlayerProfile = profile;
+          renderPlayerProfile(profile);
+        } catch (e) {
+          body.innerHTML = '<div class="text-center text-red-400 text-xs py-10">Could not load player stats.</div>';
+        }
+      }
+
+      function buildLocalPlayerProfile(playerName) {
+        const key = String(playerName).trim().toLowerCase();
+        let bat = null;
+        let bowl = null;
+        const matchLog = [];
+        if (game.started && game.innings) {
+          [1, 2].forEach((n) => {
+            const inn = game.innings[n];
+            if (!inn) return;
+            const b = Object.values(inn.batters || {}).find((x) => x.name.trim().toLowerCase() === key);
+            const bw = Object.values(inn.bowlers || {}).find((x) => x.name.trim().toLowerCase() === key);
+            if (b) {
+              bat = {
+                matches: 1,
+                innings: 1,
+                runs: b.runs,
+                balls: b.balls,
+                hsDisplay: `${b.runs}${b.out ? "" : "*"}`,
+                avg: b.runs.toFixed(2),
+                sr: b.balls > 0 ? ((b.runs / b.balls) * 100).toFixed(1) : "0.0",
+                fours: b.fours,
+                sixes: b.sixes,
+                fifties: b.runs >= 50 && b.runs < 100 ? 1 : 0,
+                hundreds: b.runs >= 100 ? 1 : 0,
+              };
+            }
+            if (bw) {
+              bowl = {
+                matches: 1,
+                overs: formatOvers(bw.balls),
+                wickets: bw.wickets,
+                runs: bw.runs,
+                maidens: bw.maidens,
+                eco: bw.balls > 0 ? ((bw.runs / bw.balls) * 6).toFixed(2) : "0.00",
+                bestDisplay: `${bw.wickets}/${bw.runs}`,
+              };
+            }
+          });
+        }
+        return { name: playerName, team: "Current Match", role: "AR", isCaptain: false, batting: bat, bowling: bowl, matchLog };
+      }
+
+      function renderPlayerProfile(p) {
+        const body = document.getElementById("player-profile-body");
+        const initials = getInitials(p.name);
+        const bat = p.batting;
+        const bowl = p.bowling;
+
+        body.innerHTML = `
+          <!-- Hero Card -->
+          <div class="rounded-2xl p-4 bg-gradient-to-br from-slate-800 via-slate-900 to-slate-950 border border-white/10 flex items-center gap-4">
+            <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-green-500 to-cyan-500 flex items-center justify-center text-2xl font-black text-slate-950 shrink-0 shadow-lg">
+              ${escapeHtml(initials)}
+            </div>
+            <div class="min-w-0 flex-1">
+              <div class="flex flex-wrap items-center gap-2">
+                <h4 class="text-3xl font-[Teko] tracking-wide text-white leading-none truncate">${escapeHtml(p.name)}</h4>
+                ${p.isCaptain ? '<span class="text-[10px] px-2 py-0.5 rounded-full bg-yellow-500/20 border border-yellow-500/40 text-yellow-300 font-bold">👑 CAPTAIN</span>' : ""}
+                <span class="text-[10px] px-2 py-0.5 rounded-full bg-cyan-500/20 border border-cyan-500/40 text-cyan-300 font-bold">${escapeHtml(p.role || "AR")}</span>
+              </div>
+              <div class="text-xs text-gray-400 mt-1">${escapeHtml(p.team || "Club Boys")}</div>
+            </div>
+          </div>
+
+          <!-- Career Batting -->
+          <div class="glass-card rounded-xl p-3.5">
+            <div class="text-xs font-bold text-green-400 uppercase tracking-wider mb-2.5 flex items-center justify-between">
+              <span>🏏 Career Batting</span>
+              <span class="text-[10px] text-gray-400">${bat ? `${bat.matches} Matches · ${bat.innings} Inn` : "No batting yet"}</span>
+            </div>
+            ${
+              bat
+                ? `<div class="grid grid-cols-4 gap-2 text-center">
+                    <div class="bg-slate-900/70 rounded-lg p-2"><div class="text-[10px] text-gray-400">RUNS</div><div class="text-2xl font-[Teko] text-green-400 font-bold">${bat.runs}</div></div>
+                    <div class="bg-slate-900/70 rounded-lg p-2"><div class="text-[10px] text-gray-400">HIGH</div><div class="text-2xl font-[Teko] text-white font-bold">${bat.hsDisplay}</div></div>
+                    <div class="bg-slate-900/70 rounded-lg p-2"><div class="text-[10px] text-gray-400">AVG</div><div class="text-2xl font-[Teko] text-white font-bold">${bat.avg}</div></div>
+                    <div class="bg-slate-900/70 rounded-lg p-2"><div class="text-[10px] text-gray-400">SR</div><div class="text-2xl font-[Teko] text-cyan-300 font-bold">${bat.sr}</div></div>
+                    <div class="bg-slate-900/70 rounded-lg p-2"><div class="text-[10px] text-gray-400">BALLS</div><div class="text-xl font-[Teko] text-gray-200">${bat.balls}</div></div>
+                    <div class="bg-slate-900/70 rounded-lg p-2"><div class="text-[10px] text-gray-400">4s</div><div class="text-xl font-[Teko] text-blue-300">${bat.fours}</div></div>
+                    <div class="bg-slate-900/70 rounded-lg p-2"><div class="text-[10px] text-gray-400">6s</div><div class="text-xl font-[Teko] text-green-300">${bat.sixes}</div></div>
+                    <div class="bg-slate-900/70 rounded-lg p-2"><div class="text-[10px] text-gray-400">50s/100s</div><div class="text-xl font-[Teko] text-yellow-300">${bat.fifties}/${bat.hundreds}</div></div>
+                  </div>`
+                : '<div class="text-xs text-gray-500 italic">No batting innings recorded yet.</div>'
+            }
+          </div>
+
+          <!-- Career Bowling -->
+          <div class="glass-card rounded-xl p-3.5">
+            <div class="text-xs font-bold text-blue-400 uppercase tracking-wider mb-2.5 flex items-center justify-between">
+              <span>🎾 Career Bowling</span>
+              <span class="text-[10px] text-gray-400">${bowl ? `${bowl.matches} Matches` : "No bowling yet"}</span>
+            </div>
+            ${
+              bowl
+                ? `<div class="grid grid-cols-3 sm:grid-cols-6 gap-2 text-center">
+                    <div class="bg-slate-900/70 rounded-lg p-2"><div class="text-[10px] text-gray-400">WKTS</div><div class="text-2xl font-[Teko] text-red-400 font-bold">${bowl.wickets}</div></div>
+                    <div class="bg-slate-900/70 rounded-lg p-2"><div class="text-[10px] text-gray-400">BEST</div><div class="text-2xl font-[Teko] text-yellow-300 font-bold">${bowl.bestDisplay}</div></div>
+                    <div class="bg-slate-900/70 rounded-lg p-2"><div class="text-[10px] text-gray-400">OVERS</div><div class="text-2xl font-[Teko] text-white">${bowl.overs}</div></div>
+                    <div class="bg-slate-900/70 rounded-lg p-2"><div class="text-[10px] text-gray-400">RUNS</div><div class="text-2xl font-[Teko] text-gray-200">${bowl.runs}</div></div>
+                    <div class="bg-slate-900/70 rounded-lg p-2"><div class="text-[10px] text-gray-400">ECO</div><div class="text-2xl font-[Teko] text-cyan-300">${bowl.eco}</div></div>
+                    <div class="bg-slate-900/70 rounded-lg p-2"><div class="text-[10px] text-gray-400">MAIDENS</div><div class="text-2xl font-[Teko] text-gray-200">${bowl.maidens}</div></div>
+                  </div>`
+                : '<div class="text-xs text-gray-500 italic">No bowling spells recorded yet.</div>'
+            }
+          </div>
+
+          <!-- Match-by-Match Form Log -->
+          <div class="glass-card rounded-xl p-3.5">
+            <div class="text-xs font-bold text-purple-400 uppercase tracking-wider mb-2.5">📜 Match-by-Match Form</div>
+            ${
+              p.matchLog && p.matchLog.length > 0
+                ? `<div class="space-y-2">
+                    ${p.matchLog
+                      .map(
+                        (m) => `
+                      <div class="bg-slate-900/70 border border-white/5 rounded-xl p-2.5 flex items-center justify-between gap-2 text-xs">
+                        <div class="min-w-0">
+                          <div class="font-bold text-white truncate">${escapeHtml(m.vsTeam || "Club Match")}</div>
+                          <div class="text-[10px] text-gray-400">${m.date ? new Date(m.date).toLocaleDateString() : ""} · ${escapeHtml(m.result)}</div>
+                          <div class="flex flex-wrap gap-2 mt-1">
+                            ${m.batting ? `<span class="text-green-300 font-mono">🏏 ${m.batting.runs}${m.batting.out ? "" : "*"} (${m.batting.balls}b)</span>` : ""}
+                            ${m.bowling ? `<span class="text-blue-300 font-mono">🎾 ${m.bowling.wickets}/${m.bowling.runs} (${m.bowling.overs} ov)</span>` : ""}
+                          </div>
+                        </div>
+                        <button
+                          onclick="closePlayerProfile(); closeClubHub(); openSavedMatch('${m.matchId}');"
+                          class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-cyan-300 text-[10px] font-bold shrink-0"
+                        >
+                          Scorecard
+                        </button>
+                      </div>`
+                      )
+                      .join("")}
+                  </div>`
+                : '<div class="text-xs text-gray-500 italic">No completed/saved match logs yet.</div>'
+            }
+          </div>
+        `;
+      }
+
+      function closePlayerProfile() {
+        document.getElementById("player-profile-modal").classList.add("hidden");
+      }
+
+      function sharePlayerProfile() {
+        if (!activePlayerProfile) return;
+        const p = activePlayerProfile;
+        const bat = p.batting ? `🏏 Batting: ${p.batting.runs} runs (${p.batting.matches}m, HS ${p.batting.hsDisplay}, SR ${p.batting.sr})` : "";
+        const bowl = p.bowling ? `🎾 Bowling: ${p.bowling.wickets} wkts (${p.bowling.overs} ov, Best ${p.bowling.bestDisplay}, ECO ${p.bowling.eco})` : "";
+        const txt = `🌟 *${p.name}* (${p.team})\n${bat}\n${bowl}\n\nPowered by GullyPro Club Cricket`;
+        navigator.clipboard.writeText(txt.trim()).then(() => showToast("✓ Player stats copied!"));
+      }
+
+      async function restoreBackupFile(input) {
+        const file = input.files && input.files[0];
+        if (!file) return;
+        if (!backendOnline) {
+          alert("Connect to the backend server to restore a Club DB backup.");
+          return;
+        }
+        try {
+          const text = await file.text();
+          const json = JSON.parse(text);
+          const res = await fetch("/api/backup", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(json),
+          });
+          if (res.ok) {
+            const d = await res.json();
+            showToast(`✓ Restored ${d.teams} teams & ${d.matches} matches`);
+            await fetchSavedTeams(true);
+            switchClubTab("leaderboard");
+          } else {
+            alert("Invalid backup file.");
+          }
+        } catch (e) {
+          alert("Failed to restore backup file.");
+        } finally {
+          input.value = "";
+        }
+      }
+
+      // Desktop Keyboard Shortcuts during live match
+      document.addEventListener("keydown", (e) => {
+        if (!game.started || game.status.winner) return;
+        if (["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement?.tagName)) return;
+        const anyModalOpen = ["players-modal", "wicket-modal", "extras-modal", "add-player-modal", "club-hub-modal", "player-profile-modal", "winner-modal"]
+          .some((id) => !document.getElementById(id).classList.contains("hidden"));
+        if (anyModalOpen) return;
+
+        if (["0", "1", "2", "3", "4", "6"].includes(e.key)) addScore(parseInt(e.key, 10));
+        else if (e.key.toLowerCase() === "w") openWicketModal(0, false);
+        else if (e.key.toLowerCase() === "e") openExtrasModal();
+        else if (e.key.toLowerCase() === "z") undo();
+      });
 
       // Initialize
       updateTossLabels();

@@ -3304,6 +3304,7 @@
     }
 
     let backendOnline = false;
+    let cloudDbActive = false;
     let savedTeamsCache = [];
     let leaderboardCache = { batting: [], bowling: [], totalMatches: 0 };
     let currentLeaderboardType = "runs";
@@ -3319,6 +3320,7 @@
           t2TeamId: setupState.t2TeamId,
           t1Players: setupState.t1Players,
           t2Players: setupState.t2Players,
+          updatedAt: new Date().toISOString(),
         };
         localStorage.setItem(SETUP_STORAGE_KEY, JSON.stringify(payload));
       } catch (e) { }
@@ -3366,6 +3368,8 @@
       try {
         const res = await fetch("/api/health");
         if (res.ok) {
+          const h = await res.json();
+          cloudDbActive = h.storage === "upstash-redis";
           updateBackendBadge(true);
           await fetchSavedTeams(true);
           return true;
@@ -3380,9 +3384,11 @@
       const badge = document.getElementById("backend-status-badge");
       if (!badge) return;
       if (online) {
-        badge.innerHTML = "🟢";
-        badge.title = "Connected to Club DB";
-        badge.className = "text-[10px] px-1.5 py-0.5 rounded-full bg-green-500/15 border border-green-500/40 text-green-300 shrink-0";
+        badge.innerHTML = cloudDbActive ? "🟢" : "🟠";
+        badge.title = cloudDbActive ? "Cloud Redis DB Synced" : "Backend Online (Local JSON - Connect Upstash Redis for cross-device sync)";
+        badge.className = cloudDbActive
+          ? "text-[10px] px-1.5 py-0.5 rounded-full bg-green-500/15 border border-green-500/40 text-green-300 shrink-0"
+          : "text-[10px] px-1.5 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/40 text-amber-300 shrink-0";
       } else {
         badge.innerHTML = "🟡";
         badge.title = "Local Storage Mode";
@@ -3403,7 +3409,17 @@
             sel.add(new Option(`${t.name} (${t.players.length})`, t.id));
           });
         }
-        if (autoApplyLastSetup && !game.started && savedTeamsCache.length > 0 && !localStorage.getItem(SETUP_STORAGE_KEY)) {
+        let shouldPullFromCloud = !localStorage.getItem(SETUP_STORAGE_KEY);
+        if (!shouldPullFromCloud && cloudDbActive && data.lastSetup && data.lastSetup.updatedAt) {
+          try {
+            const localObj = JSON.parse(localStorage.getItem(SETUP_STORAGE_KEY) || "{}");
+            const localTime = localObj.updatedAt ? new Date(localObj.updatedAt).getTime() : 0;
+            const cloudTime = new Date(data.lastSetup.updatedAt).getTime();
+            if (cloudTime > localTime) shouldPullFromCloud = true;
+          } catch (e) {}
+        }
+
+        if (autoApplyLastSetup && !game.started && savedTeamsCache.length > 0 && shouldPullFromCloud) {
           const last = data.lastSetup;
           const t1Team = (last && last.t1TeamId && savedTeamsCache.find((t) => t.id === last.t1TeamId)) || savedTeamsCache[0];
           const t2Team = (last && last.t2TeamId && savedTeamsCache.find((t) => t.id === last.t2TeamId)) || savedTeamsCache[1];
@@ -3412,6 +3428,7 @@
           if (last && last.overs) {
             document.getElementById("match-overs").value = last.overs;
           }
+          saveSetupLocal();
         }
       } catch (e) { }
     }

@@ -953,9 +953,9 @@
         <h1 class="text-lg font-bold tracking-tight text-white leading-none">
           Gully<span class="text-[#30d158]">Pro</span>
         </h1>
-        <span id="backend-status-badge"
-          class="text-[10px] px-1.5 py-0.5 rounded-full bg-white/10 border border-white/10 text-gray-300 shrink-0"
-          title="Backend sync status">
+        <span id="backend-status-badge" onclick="manualCloudSync()"
+          class="cursor-pointer text-[10px] px-1.5 py-0.5 rounded-full bg-white/10 border border-white/10 text-gray-300 shrink-0"
+          title="Tap to sync with Cloud DB">
           🟡
         </span>
       </div>
@@ -3804,6 +3804,7 @@
           cloudDbActive = h.storage === "upstash-redis";
           updateBackendBadge(true);
           await fetchSavedTeams(true);
+          await syncLocalHistoryToCloud();
           await syncLatestMatchFromCloud(true);
           return true;
         }
@@ -4027,13 +4028,57 @@
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(game));
       } catch (e) { }
-      if (backendOnline && game.started && game.id) {
+      if (window.location.protocol !== "file:" && game.started && game.id) {
         fetch("/api/matches", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(game),
-        }).catch(() => { });
+        })
+          .then((res) => {
+            if (res.ok && !backendOnline) updateBackendBadge(true);
+          })
+          .catch(() => { });
       }
+    }
+
+    async function syncLocalHistoryToCloud() {
+      if (window.location.protocol === "file:") return;
+      try {
+        const localList = getLocalHistory();
+        if (game.started && game.id && !localList.some((m) => m.id === game.id)) {
+          localList.unshift(JSON.parse(JSON.stringify(game)));
+        }
+        if (localList.length === 0) return;
+
+        const res = await fetch(`/api/matches?t=${Date.now()}`, { cache: "no-store" });
+        if (!res.ok) return;
+        const data = await res.json();
+        const cloudById = new Map((data.matches || []).map((m) => [m.id, m]));
+
+        for (const lm of localList) {
+          if (!lm || !lm.id) continue;
+          const cm = cloudById.get(lm.id);
+          const localTime = lm.updatedAt ? new Date(lm.updatedAt).getTime() : 0;
+          const cloudTime = cm?.updatedAt ? new Date(cm.updatedAt).getTime() : 0;
+          const localFinishedOnly = Boolean(lm.status?.winner && !cm?.winner);
+          if (!cm || localTime > cloudTime || localFinishedOnly) {
+            await fetch("/api/matches", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(lm),
+            }).catch(() => { });
+          }
+        }
+      } catch (e) { }
+    }
+
+    async function manualCloudSync() {
+      showToast("🔄 Syncing with Cloud DB...");
+      await checkBackendHealth();
+      if (!document.getElementById("club-hub-modal").classList.contains("hidden")) {
+        loadClubMatches();
+      }
+      showToast("✅ Cloud Sync Complete");
     }
 
     /* --- CLUB HUB (LEADERBOARD & MATCH HISTORY) --- */
@@ -4352,22 +4397,35 @@
 
     async function loadClubMatches() {
       const panel = document.getElementById("hub-panel-matches");
-      let matches = [];
+      const byId = new Map();
 
-      if (backendOnline) {
+      if (window.location.protocol !== "file:") {
         try {
-          const res = await fetch("/api/matches");
-          const data = await res.json();
-          matches = data.matches || [];
+          const res = await fetch(`/api/matches?t=${Date.now()}`, { cache: "no-store" });
+          if (res.ok) {
+            const data = await res.json();
+            if (!backendOnline) updateBackendBadge(true);
+            (data.matches || []).forEach((cm) => byId.set(cm.id, cm));
+          }
         } catch (e) { }
       }
 
-      // Merge any local history matches not in backend response
+      // Merge local history, keeping whichever copy is newer or already finished
       const localList = getLocalHistory().map(summarizeLocalMatch);
-      const seenIds = new Set(matches.map((m) => m.id));
       localList.forEach((lm) => {
-        if (!seenIds.has(lm.id)) matches.push(lm);
+        const cm = byId.get(lm.id);
+        if (!cm) {
+          byId.set(lm.id, lm);
+        } else {
+          const localTime = lm.updatedAt ? new Date(lm.updatedAt).getTime() : 0;
+          const cloudTime = cm.updatedAt ? new Date(cm.updatedAt).getTime() : 0;
+          if ((lm.winner && !cm.winner) || localTime > cloudTime) {
+            byId.set(lm.id, lm);
+          }
+        }
       });
+
+      const matches = Array.from(byId.values());
 
       if (matches.length === 0) {
         panel.innerHTML = '<div class="text-center text-gray-500 text-xs py-6">No matches saved yet. Play a match to see Sunday / daily match history and win tallies!</div>';

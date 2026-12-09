@@ -57,7 +57,7 @@ module.exports = async (req, res) => {
       return res.status(400).json({ error: "Match id is required" });
     }
     const db = await readDb();
-    match.updatedAt = new Date().toISOString();
+    match.updatedAt = match.updatedAt || new Date().toISOString();
     const idx = db.matches.findIndex((m) => m.id === match.id);
     if (idx >= 0) db.matches[idx] = match;
     else db.matches.unshift(match);

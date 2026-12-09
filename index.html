@@ -2815,7 +2815,7 @@
     }
 
     /* --- WINNER & TOP PERFORMERS --- */
-    function endGame(winnerName, desc) {
+    function endGame(winnerName, desc, skipSave = false) {
       game.status.winner = winnerName;
       game.status.winnerDesc = desc;
 
@@ -2859,6 +2859,7 @@
 
       createConfetti();
       playSound("win");
+      if (!skipSave) saveMatch();
     }
 
     function startSuperOver() {
@@ -3773,12 +3774,13 @@
         return false;
       }
       try {
-        const res = await fetch("/api/health");
+        const res = await fetch(`/api/health?t=${Date.now()}`, { cache: "no-store" });
         if (res.ok) {
           const h = await res.json();
           cloudDbActive = h.storage === "upstash-redis";
           updateBackendBadge(true);
           await fetchSavedTeams(true);
+          await syncLatestMatchFromCloud(true);
           return true;
         }
       } catch (e) { }
@@ -3851,6 +3853,7 @@
         name: p.name,
         role: p.role || "AR",
         isCaptain: Boolean(p.isCaptain),
+        avatar: p.avatar || "",
       }));
       if (teamKey === "t1") setupState.t1Players = cloned;
       else setupState.t2Players = cloned;
@@ -4514,7 +4517,7 @@
           game = saved;
           enterGameScreen();
           if (game.status.winner) {
-            endGame(game.status.winner, game.status.winnerDesc);
+            endGame(game.status.winner, game.status.winnerDesc, true);
           }
           return true;
         }
@@ -5168,12 +5171,76 @@
       }
     }
 
+    async function syncLatestMatchFromCloud(autoOpenIfEmpty = false) {
+      if (!backendOnline || spectatorMode) return;
+      try {
+        const params = new URLSearchParams(window.location.search);
+        if (params.get("watch") || params.get("live") === "1") return;
+
+        if (game.started && game.id) {
+          const res = await fetch(`/api/matches/${encodeURIComponent(game.id)}?t=${Date.now()}`, { cache: "no-store" });
+          if (!res.ok) return;
+          const data = await res.json();
+          const incoming = data.match;
+          if (!incoming) return;
+
+          const localTime = game.updatedAt ? new Date(game.updatedAt).getTime() : 0;
+          const cloudTime = incoming.updatedAt ? new Date(incoming.updatedAt).getTime() : 0;
+          const newlyFinished = Boolean(incoming.status?.winner && !game.status?.winner);
+
+          if (cloudTime > localTime || newlyFinished) {
+            const prevWinner = game.status?.winner;
+            game = incoming;
+            try { localStorage.setItem(STORAGE_KEY, JSON.stringify(game)); } catch (e) { }
+            updateInningIndicators();
+            render();
+            renderScorecardSection();
+            if (currentMainTab === "playerstats") loadInlinePlayerStats("inline");
+            if (game.status?.winner && !prevWinner) {
+              endGame(game.status.winner, game.status.winnerDesc, true);
+            }
+          }
+          return;
+        }
+
+        // No active local match: check if there is a live or recently finished cloud match
+        if (!autoOpenIfEmpty) return;
+        const listRes = await fetch(`/api/matches?t=${Date.now()}`, { cache: "no-store" });
+        if (!listRes.ok) return;
+        const listData = await listRes.json();
+        const list = listData.matches || [];
+        if (list.length === 0) return;
+
+        const live = list.find((m) => !m.winner);
+        const recent = list[0];
+        const recentAgeMs = recent?.updatedAt ? (Date.now() - new Date(recent.updatedAt).getTime()) : Infinity;
+        const target = live || (recentAgeMs < 12 * 60 * 60 * 1000 ? recent : null);
+        if (!target) return;
+
+        const matchRes = await fetch(`/api/matches/${encodeURIComponent(target.id)}?t=${Date.now()}`, { cache: "no-store" });
+        if (!matchRes.ok) return;
+        const matchData = await matchRes.json();
+        if (!matchData.match) return;
+
+        game = matchData.match;
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(game)); } catch (e) { }
+        enterGameScreen();
+        renderScorecardSection();
+        if (game.status?.winner) {
+          endGame(game.status.winner, game.status.winnerDesc, true);
+        } else {
+          spectatorWatchId = game.id;
+          toggleSpectatorMode(true);
+        }
+      } catch (e) { }
+    }
+
     async function pollSpectatorMatch() {
       if (!spectatorMode || !backendOnline) return;
       try {
         let targetId = spectatorWatchId;
         if (!targetId) {
-          const listRes = await fetch("/api/matches");
+          const listRes = await fetch(`/api/matches?t=${Date.now()}`, { cache: "no-store" });
           if (listRes.ok) {
             const listData = await listRes.json();
             const list = listData.matches || [];
@@ -5184,7 +5251,7 @@
         if (!targetId) return;
         spectatorWatchId = targetId;
 
-        const res = await fetch(`/api/matches/${encodeURIComponent(targetId)}`);
+        const res = await fetch(`/api/matches/${encodeURIComponent(targetId)}?t=${Date.now()}`, { cache: "no-store" });
         if (!res.ok) return;
         const data = await res.json();
         if (!data.match) return;
@@ -5203,13 +5270,19 @@
         lastSpectatorBallKey = newBallKey;
 
         const prevTab = currentMainTab;
+        const prevWinner = game.status?.winner;
         game = incoming;
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(game)); } catch (e) { }
         if (document.getElementById("game-screen").classList.contains("hidden-screen")) {
           enterGameScreen();
         } else {
           updateInningIndicators();
           render();
+          renderScorecardSection();
           if (prevTab === "playerstats") loadInlinePlayerStats("inline");
+        }
+        if (game.status?.winner && !prevWinner) {
+          endGame(game.status.winner, game.status.winnerDesc, true);
         }
 
         const syncEl = document.getElementById("spectator-last-sync");
@@ -5250,8 +5323,14 @@
       document.getElementById("toss-t2").innerText = document.getElementById("t2-name").value.trim() || "Team B";
       renderSetupPlayers();
     }
-    checkBackendHealth().then(() => checkUrlWatchParam());
     loadSavedMatch();
+    checkBackendHealth().then(() => checkUrlWatchParam());
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible" && backendOnline) {
+        if (spectatorMode) pollSpectatorMatch();
+        else syncLatestMatchFromCloud(false);
+      }
+    });
   </script>
 </body>
 

@@ -469,6 +469,16 @@
         </span>
       </div>
 
+      <div id="players-modal-score-box"
+        class="hidden flex items-center justify-between bg-slate-900/80 border border-emerald-500/30 rounded-xl px-3.5 py-2">
+        <span id="players-modal-team" class="text-xs font-bold uppercase tracking-wider text-emerald-300 truncate">
+          TEAM
+        </span>
+        <span id="players-modal-score" class="text-3xl font-[Teko] leading-none text-white tracking-wide">
+          0/0
+        </span>
+      </div>
+
       <div id="openers-fields" class="space-y-3">
         <div>
           <label class="text-xs text-green-400 uppercase font-bold block mb-1">
@@ -490,8 +500,13 @@
         <label class="text-xs text-blue-400 uppercase font-bold block mb-1">
           Bowler
         </label>
-        <select id="modal-bowler"
+        <select id="modal-bowler" onchange="updateModalBowlerPreview()"
           class="w-full bg-slate-800 border border-slate-700 text-white rounded-xl p-2.5 text-sm focus:outline-none focus:border-blue-500"></select>
+        <div id="bowler-stats-preview"
+          class="hidden mt-2 flex items-center justify-between bg-slate-900/75 border border-blue-500/25 rounded-xl px-3 py-2 text-xs">
+          <span class="text-gray-400 font-semibold">Bowler Figures</span>
+          <span id="bowler-stats-preview-val" class="font-bold text-blue-300">0 Runs · 0 Wkts</span>
+        </div>
         <p id="bowler-hint" class="text-[11px] text-amber-400 mt-1 hidden"></p>
       </div>
 
@@ -2157,6 +2172,9 @@
 
       const titleEl = document.getElementById("players-modal-title");
       const badgeEl = document.getElementById("players-modal-badge");
+      const scoreBoxEl = document.getElementById("players-modal-score-box");
+      const scoreTeamEl = document.getElementById("players-modal-team");
+      const scoreValEl = document.getElementById("players-modal-score");
       const openersFields = document.getElementById("openers-fields");
       const cancelBtn = document.getElementById("players-modal-cancel");
       const hintEl = document.getElementById("bowler-hint");
@@ -2168,6 +2186,7 @@
       if (mode === "openers") {
         titleEl.innerText = "Select Openers & Bowler";
         openersFields.classList.remove("hidden");
+        if (scoreBoxEl) scoreBoxEl.classList.add("hidden");
 
         const strikerSel = document.getElementById("modal-striker");
         const nonStrikerSel = document.getElementById("modal-non-striker");
@@ -2182,6 +2201,11 @@
       } else {
         titleEl.innerText = "Select Bowler";
         openersFields.classList.add("hidden");
+        if (scoreBoxEl && scoreTeamEl && scoreValEl) {
+          scoreTeamEl.innerText = batTeam.name;
+          scoreValEl.innerText = `${inn.runs}/${inn.wickets}`;
+          scoreBoxEl.classList.remove("hidden");
+        }
         if (inn.lastBowlerId && inn.balls % 6 === 0 && inn.balls > 0) {
           const lastB = bowlTeam.players.find((p) => p.id === inn.lastBowlerId);
           if (lastB) {
@@ -2195,9 +2219,7 @@
       bowlerSel.innerHTML = "";
       bowlTeam.players.forEach((p) => {
         const bStats = inn.bowlers[p.id];
-        const fig = bStats
-          ? ` (${formatOvers(bStats.balls)}-${bStats.maidens}-${bStats.runs}-${bStats.wickets})`
-          : "";
+        const fig = bStats ? ` (${bStats.runs}/${bStats.wickets})` : "";
         const lastTag = p.id === inn.lastBowlerId ? " [Last Over]" : "";
         bowlerSel.add(new Option(`${p.name}${fig}${lastTag}`, p.id));
       });
@@ -2208,7 +2230,25 @@
         if (altIdx >= 0) bowlerSel.selectedIndex = altIdx;
       }
 
+      updateModalBowlerPreview();
       document.getElementById("players-modal").classList.remove("hidden");
+    }
+
+    function updateModalBowlerPreview() {
+      const box = document.getElementById("bowler-stats-preview");
+      const valEl = document.getElementById("bowler-stats-preview-val");
+      const bowlerId = document.getElementById("modal-bowler")?.value;
+      if (!box || !valEl || !bowlerId) return;
+      const inn = getCurrentInning();
+      const bStats = inn?.bowlers?.[bowlerId];
+      if (playersModalMode === "bowler") {
+        box.classList.remove("hidden");
+        valEl.innerText = bStats
+          ? `${bStats.runs} Runs · ${bStats.wickets} Wkts`
+          : "0 Runs · 0 Wkts (Yet to bowl)";
+      } else {
+        box.classList.add("hidden");
+      }
     }
 
     function openChangeBowlerModal() {
